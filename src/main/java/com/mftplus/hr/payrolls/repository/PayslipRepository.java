@@ -1,0 +1,51 @@
+package com.mftplus.hr.payrolls.repository;
+
+import com.mftplus.hr.payrolls.model.Payslip;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.time.LocalDate;
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+public interface PayslipRepository extends JpaRepository<Payslip, UUID> {
+
+    // جست‌وجوی فیش‌های حقوقی یک کارمند
+    List<Payslip> findByEmployeeId (UUID employeeId);
+
+    // جست‌وجوی فیش‌های یک دوره حقوقی
+    List<Payslip> findByPayrollPeriodId (UUID payrollPeriodId);
+
+    // جست‌وجوی فیش یک کارمند در یک دوره مشخص
+    Optional<Payslip> findByEmployeeIdAndPayrollPeriodId (
+            UUID employeeId,
+            UUID payrollPeriodId
+    );
+
+    // بررسی وجود فیش برای کارمند در یک دوره
+    boolean existsByEmployeeIdAndPayrollPeriod_Id(
+            UUID employeeId,
+            UUID payrollPeriodId
+    );
+
+    // فیش حقوقی یک کارمند در یک بازه زمانی
+    List<Payslip> findByEmployeeIdAndPayrollPeriod_EndDateGreaterThanEqualAndPayrollPeriod_StartDateLessThanEqual(
+            UUID employeeId,
+            LocalDate startDate,
+            LocalDate endDate
+    );
+
+    // فیش حقوقی چند کارمند در یک بازه زمانی
+    List<Payslip> findByEmployeeIdInAndPayrollPeriod_EndDateGreaterThanEqualAndPayrollPeriod_StartDateLessThanEqual(
+            Collection<UUID> employeeIds,
+            LocalDate startDate,
+            LocalDate endDate
+    );
+
+    // فیش حقوقی همه کارمندان در یک بازه زمانی
+    List<Payslip> findByPayrollPeriod_EndDateGreaterThanEqualAndPayrollPeriod_StartDateLessThanEqual(
+            LocalDate startDate,
+            LocalDate endDate
+    );
+}
