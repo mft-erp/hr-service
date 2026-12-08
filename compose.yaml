@@ -1,0 +1,163 @@
+# ==========================================
+# COMMON SERVICE CONFIGURATION
+# ==========================================
+
+x-common: &common
+  restart: unless-stopped
+
+  networks:
+    - backend-network
+
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+
+services:
+
+  # ========================================
+  # POSTGRESQL
+  # ========================================
+
+  postgres:
+    <<: *common
+
+    image: postgres:${POSTGRES_VERSION}
+
+    environment:
+      TZ: ${TZ}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT}:5432"
+
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      - ./init/postgres:/docker-entrypoint-initdb.d:ro
+
+    shm_size: 256mb
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >
+          pg_isready -h 127.0.0.1
+          -U "$${POSTGRES_USER}"
+          -d "$${POSTGRES_DB}"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+
+  # ========================================
+  # MONGODB
+  # ========================================
+
+  mongo:
+    <<: *common
+
+    image: mongo:${MONGO_VERSION}
+
+    environment:
+      TZ: ${TZ}
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD}
+      MONGO_INITDB_DATABASE: ${MONGO_DB}
+
+    ports:
+      - "127.0.0.1:${MONGO_PORT}:27017"
+
+    volumes:
+      - mongo-data:/data/db
+      - mongo-config:/data/configdb
+      - ./init/mongo:/docker-entrypoint-initdb.d:ro
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >
+          mongosh --quiet
+          --host 127.0.0.1
+          --username "$${MONGO_INITDB_ROOT_USERNAME}"
+          --password "$${MONGO_INITDB_ROOT_PASSWORD}"
+          --authenticationDatabase admin
+          --eval "db.adminCommand('ping').ok"
+          | grep -q '^1$'
+      interval: 10s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+
+  # ========================================
+  # REDIS
+  # ========================================
+
+  redis:
+    <<: *common
+
+    image: redis:${REDIS_VERSION}
+
+    environment:
+      TZ: ${TZ}
+      REDISCLI_AUTH: ${REDIS_PASSWORD}
+
+    command:
+      - redis-server
+      - --requirepass
+      - ${REDIS_PASSWORD}
+      - --appendonly
+      - "yes"
+      - --appendfsync
+      - everysec
+      - --save
+      - "900 1 300 10 60 10000"
+
+    ports:
+      - "127.0.0.1:${REDIS_PORT}:6379"
+
+    volumes:
+      - redis-data:/data
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - redis-cli ping | grep -q PONG
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+
+# ==========================================
+# PERSISTENT VOLUMES
+# ==========================================
+
+volumes:
+
+  postgres-data:
+    driver: local
+
+  mongo-data:
+    driver: local
+
+  mongo-config:
+    driver: local
+
+  redis-data:
+    driver: local
+
+
+# ==========================================
+# NETWORKS
+# ==========================================
+
+networks:
+
+  backend-network:
+    driver: bridge
