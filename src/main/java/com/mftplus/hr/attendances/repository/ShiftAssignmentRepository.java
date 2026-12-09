@@ -2,6 +2,7 @@ package com.mftplus.hr.attendances.repository;
 
 import com.mftplus.hr.attendances.model.ShiftAssignment;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -10,6 +11,7 @@ import java.util.UUID;
 /**
  * مخزن دسترسی و مدیریت تخصیص شیفت‌های کاری به کارکنان.
  */
+@Repository
 public interface ShiftAssignmentRepository extends JpaRepository<ShiftAssignment, UUID> {
 
     // ====================== جست‌وجو بر اساس کارمند ======================

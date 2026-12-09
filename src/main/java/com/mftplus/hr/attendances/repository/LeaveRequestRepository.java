@@ -4,6 +4,7 @@ import com.mftplus.hr.attendances.enums.LeaveStatus;
 import com.mftplus.hr.attendances.enums.LeaveType;
 import com.mftplus.hr.attendances.model.LeaveRequest;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -12,6 +13,7 @@ import java.util.UUID;
 /**
  * مخزن دسترسی و مدیریت درخواست‌های مرخصی کارکنان.
  */
+@Repository
 public interface LeaveRequestRepository extends JpaRepository<LeaveRequest, UUID> {
 
     // ====================== جست‌وجو بر اساس کارمند ======================

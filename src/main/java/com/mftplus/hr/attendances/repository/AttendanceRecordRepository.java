@@ -4,6 +4,7 @@ import com.mftplus.hr.attendances.enums.AttendanceStatus;
 import com.mftplus.hr.attendances.model.AttendanceRecord;
 import com.mftplus.hr.attendances.model.ShiftAssignment;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -13,6 +14,7 @@ import java.util.UUID;
 /**
  * مخزن دسترسی و مدیریت سوابق تردد و کارکرد روزانه کارکنان.
  */
+@Repository
 public interface AttendanceRecordRepository extends JpaRepository<AttendanceRecord, UUID> {
 
     // ====================== جست‌وجو بر اساس تاریخ ======================
