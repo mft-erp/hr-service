@@ -1,4 +1,4 @@
-package com.mftplus.hr.atttendances.model;
+package com.mftplus.hr.attendances.model;
 
 import com.mftplus.hr.core.entity.BaseEntity;
 import jakarta.persistence.Entity;
@@ -10,12 +10,12 @@ import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 
 @Entity
-@Table(name = "leave_requests")
+@Table(name = "shift_assignments")
 
 @NoArgsConstructor
 @AllArgsConstructor
 @Getter
 @Setter
 @SuperBuilder
-public class LeaveRequest extends BaseEntity {
+public class ShiftAssignment extends BaseEntity {
 }
