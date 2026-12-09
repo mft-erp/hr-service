@@ -23,16 +23,21 @@ public interface AttendanceRecordRepository extends JpaRepository<AttendanceReco
     List<AttendanceRecord> findAllByWorkDate(LocalDate date);
 
     // کلیه سوابق تردد بازه زمانی هدف
-    List<AttendanceRecord> findAllByWorkDateBetween(LocalDate startDate, LocalDate endDate);
-
+    List<AttendanceRecord> findAllByWorkDateBetween(
+            LocalDate startDate,
+            LocalDate endDate);
 
     // ====================== جست‌وجو بر اساس زمان ورود و خروج ======================
 
     // کلیه سوابق ورود قبل از ساعت مشخص در روز مشخص
-    List<AttendanceRecord> findAllByWorkDateAndCheckInBefore(LocalDate date, Instant time);
+    List<AttendanceRecord> findAllByWorkDateAndCheckInBefore(
+            LocalDate date,
+            Instant time);
 
     // کلیه سوابق ورود بعد از ساعت مشخص در روز مشخص
-    List<AttendanceRecord> findAllByWorkDateAndCheckInAfter(LocalDate date, Instant time);
+    List<AttendanceRecord> findAllByWorkDateAndCheckInAfter(
+            LocalDate date,
+            Instant time);
 
     // کلیه سوابق ورود قبل از ساعت مشخص در بازه زمانی
     List<AttendanceRecord> findAllByWorkDateBetweenAndCheckInBefore(
@@ -47,10 +52,14 @@ public interface AttendanceRecordRepository extends JpaRepository<AttendanceReco
             Instant time);
 
     // کلیه سوابق خروج قبل از ساعت مشخص در روز مشخص
-    List<AttendanceRecord> findAllByWorkDateAndCheckOutBefore(LocalDate date, Instant time);
+    List<AttendanceRecord> findAllByWorkDateAndCheckOutBefore(
+            LocalDate date,
+            Instant time);
 
     // کلیه سوابق خروج بعد از ساعت مشخص در روز مشخص
-    List<AttendanceRecord> findAllByWorkDateAndCheckOutAfter(LocalDate date, Instant time);
+    List<AttendanceRecord> findAllByWorkDateAndCheckOutAfter(
+            LocalDate date,
+            Instant time);
 
     // کلیه سوابق خروج قبل از ساعت مشخص در بازه زمانی
     List<AttendanceRecord> findAllByWorkDateBetweenAndCheckOutBefore(
@@ -64,11 +73,12 @@ public interface AttendanceRecordRepository extends JpaRepository<AttendanceReco
             LocalDate endDate,
             Instant time);
 
-
     // ====================== جست‌وجو بر اساس کارمند ======================
 
     // کلیه سوابق تردد یک کارمند روز مشخص
-    List<AttendanceRecord> findAllByEmployeeIdAndWorkDate(UUID employeeId, LocalDate date);
+    List<AttendanceRecord> findAllByEmployeeIdAndWorkDate(
+            UUID employeeId,
+            LocalDate date);
 
     // کلیه سوابق تردد یک کارمند بازه زمانی هدف
     List<AttendanceRecord> findAllByEmployeeIdAndWorkDateBetween(
@@ -80,8 +90,9 @@ public interface AttendanceRecordRepository extends JpaRepository<AttendanceReco
     List<AttendanceRecord> findAllByEmployeeIdOrderByWorkDateDesc(UUID employeeId);
 
     // بررسی وجود سابقه تردد یک کارمند در روز مشخص
-    boolean existsByEmployeeIdAndWorkDate(UUID employeeId, LocalDate date);
-
+    boolean existsByEmployeeIdAndWorkDate(
+            UUID employeeId,
+            LocalDate date);
 
     // ====================== جست‌وجوی زمان ورود و خروج کارمند ======================
 
@@ -137,14 +148,15 @@ public interface AttendanceRecordRepository extends JpaRepository<AttendanceReco
             LocalDate endDate,
             Instant time);
 
-
     // ====================== جست‌وجو بر اساس وضعیت حضور و غیاب ======================
 
     // دریافت سوابق تردد بر اساس وضعیت حضور و غیاب کارکنان
     List<AttendanceRecord> findAllByStatus(AttendanceStatus status);
 
     // دریافت سوابق تردد بر اساس وضعیت حضور و غیاب یک کارمند
-    List<AttendanceRecord> findAllByEmployeeIdAndStatus(UUID employeeId, AttendanceStatus status);
+    List<AttendanceRecord> findAllByEmployeeIdAndStatus(
+            UUID employeeId,
+            AttendanceStatus status);
 
     // دریافت سوابق تردد بر اساس وضعیت و تاریخ مشخص
     List<AttendanceRecord> findAllByStatusAndWorkDate(
@@ -156,7 +168,6 @@ public interface AttendanceRecordRepository extends JpaRepository<AttendanceReco
             AttendanceStatus status,
             LocalDate startDate,
             LocalDate endDate);
-
 
     // ====================== جست‌وجو بر اساس تخصیص شیفت ======================
 
@@ -173,7 +184,6 @@ public interface AttendanceRecordRepository extends JpaRepository<AttendanceReco
 
     // دریافت سوابق تردد یک کارمند بدون تخصیص شیفت
     List<AttendanceRecord> findAllByEmployeeIdAndShiftAssignmentIsNull(UUID employeeId);
-
 
     // ====================== جست‌وجو بر اساس تأخیر و اضافه‌کاری ======================
 
@@ -204,7 +214,6 @@ public interface AttendanceRecordRepository extends JpaRepository<AttendanceReco
     List<AttendanceRecord> findAllByEmployeeIdAndOvertimeMinutesGreaterThan(
             UUID employeeId,
             Integer minutes);
-
 
     // ====================== شناسایی سوابق تردد ناقص ======================
 

@@ -21,12 +21,14 @@ public interface ShiftAssignmentRepository extends JpaRepository<ShiftAssignment
 
     // دریافت تخصیص‌های یک کارمند در بازه زمانی
     List<ShiftAssignment> findAllByEmployeeIdAndWorkDateBetween(
-            UUID employeeId, LocalDate startDate, LocalDate endDate);
+            UUID employeeId,
+            LocalDate startDate,
+            LocalDate endDate);
 
     // دریافت تخصیص‌های یک کارمند در یک تاریخ
     List<ShiftAssignment> findAllByEmployeeIdAndWorkDate(
-            UUID employeeId, LocalDate workDate);
-
+            UUID employeeId,
+            LocalDate workDate);
 
     // ====================== جست‌وجو بر اساس تاریخ ======================
 
@@ -35,8 +37,8 @@ public interface ShiftAssignmentRepository extends JpaRepository<ShiftAssignment
 
     // دریافت تخصیص‌ها در بازه زمانی
     List<ShiftAssignment> findAllByWorkDateBetween(
-            LocalDate startDate, LocalDate endDate);
-
+            LocalDate startDate,
+            LocalDate endDate);
 
     // ====================== جست‌وجو بر اساس شیفت ======================
 
@@ -45,18 +47,21 @@ public interface ShiftAssignmentRepository extends JpaRepository<ShiftAssignment
 
     // دریافت تخصیص‌های یک شیفت در تاریخ مشخص
     List<ShiftAssignment> findAllByShiftIdAndWorkDate(
-            UUID shiftId, LocalDate workDate);
-
+            UUID shiftId,
+            LocalDate workDate);
 
     // ====================== بررسی وجود تخصیص ======================
 
     // بررسی تخصیص شیفت به کارمند در تاریخ مشخص
-    boolean existsByEmployeeIdAndWorkDate(UUID employeeId, LocalDate workDate);
+    boolean existsByEmployeeIdAndWorkDate(
+            UUID employeeId,
+            LocalDate workDate);
 
     // بررسی تخصیص شیفت به کارمند در تاریخ و شیفت مشخص
     boolean existsByEmployeeIdAndWorkDateAndShiftId(
-            UUID employeeId, LocalDate workDate, UUID shiftId);
-
+            UUID employeeId,
+            LocalDate workDate,
+            UUID shiftId);
 
     // ====================== جست‌وجو بر اساس حضور و غیاب ======================
 

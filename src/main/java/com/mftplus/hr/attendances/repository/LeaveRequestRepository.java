@@ -22,11 +22,14 @@ public interface LeaveRequestRepository extends JpaRepository<LeaveRequest, UUID
     List<LeaveRequest> findAllByEmployeeId(UUID employeeId);
 
     // دریافت درخواست‌های مرخصی یک کارمند بر اساس وضعیت
-    List<LeaveRequest> findAllByEmployeeIdAndStatus(UUID employeeId, LeaveStatus status);
+    List<LeaveRequest> findAllByEmployeeIdAndStatus(
+            UUID employeeId,
+            LeaveStatus status);
 
     // دریافت درخواست‌های مرخصی یک کارمند بر اساس نوع مرخصی
-    List<LeaveRequest> findAllByEmployeeIdAndType(UUID employeeId, LeaveType type);
-
+    List<LeaveRequest> findAllByEmployeeIdAndType(
+            UUID employeeId,
+            LeaveType type);
 
     // ====================== جست‌وجو بر اساس وضعیت و نوع مرخصی ======================
 
@@ -37,13 +40,16 @@ public interface LeaveRequestRepository extends JpaRepository<LeaveRequest, UUID
     List<LeaveRequest> findAllByType(LeaveType type);
 
     // دریافت درخواست‌های مرخصی بر اساس وضعیت و نوع مرخصی
-    List<LeaveRequest> findAllByStatusAndType(LeaveStatus status, LeaveType type);
-
+    List<LeaveRequest> findAllByStatusAndType(
+            LeaveStatus status,
+            LeaveType type);
 
     // ====================== جست‌وجو بر اساس بازه زمانی ======================
 
     // دریافت درخواست‌های مرخصی بر اساس تاریخ شروع در بازه مشخص
-    List<LeaveRequest> findAllByStartDateBetween(LocalDate startDate, LocalDate endDate);
+    List<LeaveRequest> findAllByStartDateBetween(
+            LocalDate startDate,
+            LocalDate endDate);
 
     // دریافت درخواست‌های مرخصی یک کارمند بر اساس تاریخ شروع در بازه مشخص
     List<LeaveRequest> findAllByEmployeeIdAndStartDateBetween(
@@ -57,7 +63,6 @@ public interface LeaveRequestRepository extends JpaRepository<LeaveRequest, UUID
             LeaveStatus status,
             LocalDate startDate,
             LocalDate endDate);
-
 
     // ====================== جست‌وجو بر اساس هم‌پوشانی بازه مرخصی ======================
 
@@ -79,7 +84,6 @@ public interface LeaveRequestRepository extends JpaRepository<LeaveRequest, UUID
             LocalDate endDate,
             LocalDate startDate);
 
-
     // ====================== بررسی وجود درخواست مرخصی ======================
 
     // بررسی وجود درخواست مرخصی یک کارمند در بازه زمانی مشخص
@@ -95,15 +99,15 @@ public interface LeaveRequestRepository extends JpaRepository<LeaveRequest, UUID
             LocalDate endDate,
             LocalDate startDate);
 
-
     // ====================== جست‌وجو بر اساس تأییدکننده ======================
 
     // دریافت درخواست‌های بررسی‌شده توسط کاربر مشخص
     List<LeaveRequest> findAllByApprovedByUserId(UUID userId);
 
     // دریافت درخواست‌های مرخصی بر اساس تأییدکننده و وضعیت
-    List<LeaveRequest> findAllByApprovedByUserIdAndStatus(UUID userId, LeaveStatus status);
-
+    List<LeaveRequest> findAllByApprovedByUserIdAndStatus(
+            UUID userId,
+            LeaveStatus status);
 
     // ====================== مرتب‌سازی درخواست‌های مرخصی ======================
 

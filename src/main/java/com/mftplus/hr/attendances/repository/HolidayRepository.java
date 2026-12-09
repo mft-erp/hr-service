@@ -20,20 +20,25 @@ public interface HolidayRepository extends JpaRepository<Holiday, UUID> {
     boolean existsByDate(LocalDate date);
 
     // بررسی وجود تعطیلی در بازه زمانی مشخص
-    boolean existsByDateBetween(LocalDate startDate, LocalDate endDate);
+    boolean existsByDateBetween(
+            LocalDate startDate,
+            LocalDate endDate);
 
     // دریافت تعطیلات یک روز
     List<Holiday> findAllByDate(LocalDate date);
 
     // دریافت تعطیلات یک بازه زمانی
-    List<Holiday> findAllByDateBetween(LocalDate startDate, LocalDate endDate);
+    List<Holiday> findAllByDateBetween(
+            LocalDate startDate,
+            LocalDate endDate);
 
     // دریافت تعطیلات بر اساس ترتیب تاریخ
     List<Holiday> findAllByOrderByDateAsc();
 
     // دریافت تعطیلات یک بازه زمانی بر اساس ترتیب تاریخ
-    List<Holiday> findAllByDateBetweenOrderByDateAsc(LocalDate startDate, LocalDate endDate);
-
+    List<Holiday> findAllByDateBetweenOrderByDateAsc(
+            LocalDate startDate,
+            LocalDate endDate);
 
     // ====================== جست‌وجو بر اساس عنوان ======================
 
