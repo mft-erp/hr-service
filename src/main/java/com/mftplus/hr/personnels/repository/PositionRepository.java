@@ -5,7 +5,10 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;
 import java.util.UUID;
-
+/**
+ * این اینترفیس برای دسترسی به اطلاعات سمت‌های شغلی و جست‌وجوی آن‌ها
+ * بر اساس عنوان شغلی و بررسی تکراری بودن عنوان است.
+ */
 public interface PositionRepository
         extends JpaRepository<Position, UUID> {
     //پیدا کردن عنوان شغلی
