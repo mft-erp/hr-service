@@ -42,4 +42,6 @@ public interface ShiftRepository extends JpaRepository<Shift, UUID> {
 
     // دریافت شیفت‌های بدون تخصیص
     List<Shift> findAllByAssignmentsIsEmpty();
+
+    List<Shift> id(UUID id);
 }
