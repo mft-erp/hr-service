@@ -5,7 +5,10 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;
 import java.util.UUID;
-
+/**
+ * این اینترفیس برای دسترسی به اطلاعات دپارتمان‌ها و جست‌وجو
+ * و بررسی کد اختصاصی آن‌ها در دیتابیس است.
+ */
 public interface DepartmentRepository
         extends JpaRepository<Department, UUID> {
     //دپارتمان را با کد پیدا می‌کند

@@ -5,6 +5,12 @@ import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
 
+/**
+ * این کلاس برای نگهداری سمت‌ها و عنوان‌های شغلی سازمان است.
+ * برای مثال، برنامه‌نویس، مدیر منابع انسانی یا کارشناس مالی.
+ * اطلاعاتی مانند عنوان سمت، توضیحات و فعال یا غیرفعال بودن آن
+ * در این کلاس ذخیره می‌شوند.
+ */
 @Entity
 @Table(name = "positions")
 
@@ -14,12 +20,15 @@ import lombok.experimental.SuperBuilder;
 @SuperBuilder
 public class Position extends BaseEntity {
 
+    // عنوان سمت شغلی
     @Column(nullable = false, unique = true, length = 100)
     private String title;
 
+    // توضیحات مربوط به سمت شغلی
     @Column(length = 500)
     private String description;
 
+    // وضعیت فعال بودن سمت شغلی؛ مقدار پیش‌فرض true است.
     @Builder.Default
     @Column(nullable = false)
     private boolean active = true;

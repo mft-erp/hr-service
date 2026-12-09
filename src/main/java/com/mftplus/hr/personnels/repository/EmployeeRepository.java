@@ -7,7 +7,10 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-
+/**
+ * این اینترفیس برای دسترسی به اطلاعات کارمندان و جست‌وجوی آن‌ها
+ * بر اساس کد پرسنلی، دپارتمان، سمت شغلی و وضعیت همکاری است.
+ */
 public interface EmployeeRepository
         extends JpaRepository<Employee, UUID> {
     //پیدا کردن با کد پرسنلی

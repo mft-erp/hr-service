@@ -8,7 +8,10 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-
+/**
+ * این اینترفیس برای دسترسی به اطلاعات قراردادهای استخدامی و جست‌وجوی
+ * آن‌ها بر اساس شماره قرارداد، کارمند و وضعیت قرارداد است.
+ */
 public interface EmploymentContractRepository
         extends JpaRepository<EmploymentContract, UUID> {
     //پیدا کردن با شماره قرارداد
