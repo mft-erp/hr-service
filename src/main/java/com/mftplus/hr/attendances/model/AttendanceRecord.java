@@ -1,4 +1,4 @@
-package com.mftplus.hr.atttendances.model;
+package com.mftplus.hr.attendances.model;
 
 import com.mftplus.hr.core.entity.BaseEntity;
 import jakarta.persistence.Entity;
