@@ -30,19 +30,22 @@ public class PayrollPeriod extends BaseEntity {
 
     // عنوان دوره حقوقی
     @Column(name = "title",nullable = false, length = 30)
-    @NotBlank("عنوان دوره حقوقی نباید خالی باشد")
+    //todo:
+//    @NotBlank("عنوان دوره حقوقی نباید خالی باشد")
     private String title;
 
     // تاریخ آغاز دوره
     @Column(nullable = false)
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-    @NotNull("تاریخ آغاز دوره الزامی است")
+    //todo:
+//    @NotNull("تاریخ آغاز دوره الزامی است")
     private LocalDate startDate;
 
     // تاریخ پایان دوره
     @Column(nullable = false)
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-    @NotNull("تاریخ پایان دوره الزامی است")
+    //todo:
+//    @NotNull("تاریخ پایان دوره الزامی است")
     private LocalDate endDate;
 
     // ====================== فیلدهای ارجاعی ======================
