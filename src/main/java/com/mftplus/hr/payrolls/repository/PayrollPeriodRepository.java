@@ -11,16 +11,16 @@ import java.util.UUID;
 
 public interface PayrollPeriodRepository extends JpaRepository<PayrollPeriod, UUID> {
 
-    // جست‌وجوی دوره حقوقی با عنوان
+    // جست‌وجوی دوره حقوقی براساس عنوان
     Optional<PayrollPeriod> findByTitle(String title);
 
     // جست‌وجوی دوره‌های حقوقی بر اساس بخشی از عنوان
     List<PayrollPeriod> findByTitleContaining(String title);
 
-    // جست‌وجوی دوره های حقوقی از تاریخ
+    //(دوره های شروع شده از تاریخ مشخص ) جست‌وجوی دوره های حقوقی از تاریخ
     List<PayrollPeriod> findByStartDateGreaterThanEqual(LocalDate startDate);
 
-    // جست‌وجوی دوره های حقوقی تا تاریخ
+    // (دوره های پایان یافته تا تاریخ مشخص) جست‌وجوی دوره های حقوقی تا تاریخ
     List<PayrollPeriod> findByEndDateLessThanEqual (LocalDate endDate);
 
     // جست‌وجوی دوره های حقوقی در بازه زمانی

@@ -14,13 +14,13 @@ public interface SalaryItemTypeRepository extends JpaRepository<SalaryItemType, 
     // جست‌وجوی نوع قلم حقوقی با کد
     Optional<SalaryItemType> findByCode(String code);
 
-    // بررسی وجود نوع قلم حقوقی با کد مشخص
+    // بررسی وجود نوع قلم حقوقی با کد مشخص (بررسی تکراری بودن کد)
     boolean existsByCode(String code);
 
-    // جست‌وجوی انواع اقلام حقوقی بر اساس نام
+    // جست‌وجوی نوع قلم حقوقی بر اساس نام
     List<SalaryItemType> findByNameContainingIgnoreCase(String name);
 
-    // جست‌وجوی انواع اقلام حقوقی بر اساس دسته‌بندی
+    // جست‌وجوی نوع قلم حقوقی بر اساس دسته‌بندی
     List<SalaryItemType> findByCategory(SalaryItemCategory category);
 
     // جست‌وجوی انواع اقلام حقوقی فعال

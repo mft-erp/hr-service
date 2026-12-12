@@ -34,6 +34,6 @@ public interface PayslipItemRepository extends JpaRepository<PayslipItem, UUID> 
             BigDecimal maxAmount
     );
 
-    // شمارش اقلام یک فیش حقوقی
+    // تعداد اقلام یک فیش حقوقی
     long countByPayslip_Id(UUID payslipId);
 }

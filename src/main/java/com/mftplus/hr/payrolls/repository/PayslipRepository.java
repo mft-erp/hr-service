@@ -14,8 +14,8 @@ public interface PayslipRepository extends JpaRepository<Payslip, UUID> {
     // جست‌وجوی فیش‌های حقوقی یک کارمند
     List<Payslip> findByEmployeeId (UUID employeeId);
 
-    // جست‌وجوی فیش‌های یک دوره حقوقی
-    List<Payslip> findByPayrollPeriodId (UUID payrollPeriodId);
+    // جست‌وجوی فیش‌های یک دوره حقوقی (فیش حقوقی یک دوره)
+    List<Payslip> findByPayrollPeriod_Id (UUID payrollPeriodId);
 
     // جست‌وجوی فیش یک کارمند در یک دوره مشخص
     Optional<Payslip> findByEmployeeIdAndPayrollPeriodId (
