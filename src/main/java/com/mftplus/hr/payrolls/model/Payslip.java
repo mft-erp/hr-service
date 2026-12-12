@@ -3,6 +3,8 @@ package com.mftplus.hr.payrolls.model;
 import com.mftplus.hr.core.entity.BaseEntity;
 import com.mftplus.hr.payrolls.enums.PayslipStatus;
 import jakarta.persistence.*;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -28,22 +30,27 @@ public class Payslip extends BaseEntity {
 
     // حقوق پایه
     @Column(nullable = false, precision = 19, scale = 2)
+    @DecimalMin(value = "0.00")
     private BigDecimal baseSalary;
 
     // ساعات کارکرد
     @Column(nullable = false, precision = 19, scale = 2)
+    @DecimalMin(value = "0.00")
     private BigDecimal workedHours;
 
     // ساعات اضافه کاری
     @Column(nullable = false, precision = 19, scale = 2)
+    @DecimalMin(value = "0.00")
     private BigDecimal overTimeHours;
 
     // ساعات کسرکاری
     @Column(nullable = false, precision = 19, scale = 2)
+    @DecimalMin(value = "0.00")
     private BigDecimal underTimeHours;
 
     // حقوق ناخالص
     @Column(nullable = false, precision = 19, scale = 2)
+
     private BigDecimal grossSalary;
 
     // مجموع کسورات

@@ -38,5 +38,8 @@ public class SalaryItemType extends BaseEntity {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private PayslipStatus status;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
     private SalaryItemCategory category;
 }

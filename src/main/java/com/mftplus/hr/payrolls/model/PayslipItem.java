@@ -4,6 +4,7 @@ import com.mftplus.hr.core.entity.BaseEntity;
 import com.mftplus.hr.payrolls.enums.PayslipStatus;
 import com.mftplus.hr.payrolls.enums.SalaryItemCategory;
 import jakarta.persistence.*;
+import jakarta.validation.constraints.DecimalMin;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -34,6 +35,7 @@ public class PayslipItem extends BaseEntity {
 
     // توضیحات
     @Column(nullable = false, length = 150)
+    @DecimalMin(value = "0.00")
     private String description;
 
     // ====================== فیلدهای ارجاعی ======================
@@ -42,6 +44,9 @@ public class PayslipItem extends BaseEntity {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private PayslipStatus status;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
     private SalaryItemCategory category;
 
     // فیش حقوقی مالک قلم حقوقی
