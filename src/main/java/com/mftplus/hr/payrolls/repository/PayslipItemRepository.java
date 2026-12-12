@@ -11,7 +11,7 @@ import java.util.UUID;
 public interface PayslipItemRepository extends JpaRepository<PayslipItem, UUID> {
 
     // جست‌وجوی تمام اقلام یک فیش حقوقی
-    List<PayslipItem> findByPayslip_Id(UUID payslipId);
+    List<PayslipItem> findByPayslipId(UUID payslipId);
 
     // جست‌وجوی اقلام بر اساس دسته‌بندی
     List<PayslipItem> findByCategory(SalaryItemCategory category);
