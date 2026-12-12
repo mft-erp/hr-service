@@ -29,6 +29,15 @@ public interface PayrollPeriodRepository extends JpaRepository<PayrollPeriod, UU
     // جست‌وجوی دوره حقوقی بر اساس وضعیت دوره
     List<PayrollPeriod> findByStatus (PayrollStatus status);
 
+    //دریافت لیست تمام دوره های حقوقی براساس زمان و به ترتیب
+    List<PayrollPeriod> findByStatusOrderByStartDateDesc (PayrollStatus status);
+
+    //دریافت لیست تمام دوره های حقوقی براساس زمان و به ترتیب بدون ورودی وضعیت
+    List<PayrollPeriod> findByStatusOrderByStartDateDesc();
+
+
     // بررسی وجود دوره حقوقی با عنوان مشخص
     boolean existsByTitle(String title);
+
+
 }
