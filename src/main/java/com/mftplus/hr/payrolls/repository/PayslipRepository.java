@@ -1,5 +1,6 @@
 package com.mftplus.hr.payrolls.repository;
 
+import com.mftplus.hr.payrolls.enums.PayslipStatus;
 import com.mftplus.hr.payrolls.model.Payslip;
 import org.springframework.data.jpa.repository.JpaRepository;
 
@@ -15,7 +16,7 @@ public interface PayslipRepository extends JpaRepository<Payslip, UUID> {
     List<Payslip> findByEmployeeId (UUID employeeId);
 
     // جست‌وجوی فیش‌های یک دوره حقوقی (فیش حقوقی یک دوره)
-    List<Payslip> findByPayrollPeriod_Id (UUID payrollPeriodId);
+    List<Payslip> findByPayrollPeriodId (UUID payrollPeriodId);
 
     // جست‌وجوی فیش یک کارمند در یک دوره مشخص
     Optional<Payslip> findByEmployeeIdAndPayrollPeriodId (
@@ -24,9 +25,15 @@ public interface PayslipRepository extends JpaRepository<Payslip, UUID> {
     );
 
     // بررسی وجود فیش برای کارمند در یک دوره
-    boolean existsByEmployeeIdAndPayrollPeriod_Id(
+    boolean existsByPayrollPeriodAndEmployeeId(
+            UUID payrollPeriodId,
+            UUID employeeId
+    );
+
+    boolean existsByPayrollPeriodIdAndEmployeeIdNot (
+            UUID payrollPeriodId,
             UUID employeeId,
-            UUID payrollPeriodId
+            UUID id
     );
 
     // فیش حقوقی یک کارمند در یک بازه زمانی
@@ -48,4 +55,12 @@ public interface PayslipRepository extends JpaRepository<Payslip, UUID> {
             LocalDate startDate,
             LocalDate endDate
     );
+
+    List<Payslip> findByEmployeeIdOrderByCreatedAtDesc(UUID employeeId);
+
+    List<Payslip> findByStatus(PayslipStatus status);
+
+    List<Payslip> id(UUID id);
+
+    List<Payslip> id();
 }
