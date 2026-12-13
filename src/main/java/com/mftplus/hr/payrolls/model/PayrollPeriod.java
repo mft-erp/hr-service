@@ -42,10 +42,10 @@ public class PayrollPeriod extends BaseEntity {
     private LocalDate startDate;
 
     // تاریخ پایان دوره
+    //todo:
+    // @NotNull("تاریخ پایان دوره الزامی است")
     @Column(nullable = false)
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-    //todo:
-//    @NotNull("تاریخ پایان دوره الزامی است")
     private LocalDate endDate;
 
     // ====================== فیلدهای ارجاعی ======================
