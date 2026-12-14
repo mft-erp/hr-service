@@ -33,6 +33,17 @@ spring:
     servlet:
       content-type: text/html
 
+# ==================== OPEN API ====================
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+
+  override-with-generic-response: false
+
 # ==================== MANAGEMENT (ACTUATOR) ====================
 management:
   endpoints:
