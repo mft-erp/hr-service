@@ -68,14 +68,14 @@ public class LeaveRequest extends BaseEntity {
     private UUID approvedByUserId;
 
     /**
-     * نوع مرخصی.
+     * نوع مرخصی، حداکثر 15 کاراکتر
      */
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 15)
     private LeaveType type;
 
     /**
-     * وضعیت بررسی درخواست مرخصی.
+     * وضعیت بررسی درخواست مرخصی، حداکثر 12 کاراکتر
      */
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 12)

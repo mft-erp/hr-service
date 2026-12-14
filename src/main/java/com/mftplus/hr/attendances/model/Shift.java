@@ -40,7 +40,7 @@ import java.util.List;
 public class Shift extends BaseEntity {
 
     /**
-     * عنوان شیفت درج میگردد
+     * عنوان شیفت درج میگردد، حداکثر 50 کاراکتر
      */
     @Column(nullable = false, length = 50)
     private String name;

@@ -74,7 +74,7 @@ public class AttendanceRecord extends BaseEntity {
     private Integer overtimeMinutes;
 
     /**
-     * وضعیت حضور و غیاب کارمند در این روز.
+     * وضعیت حضور و غیاب کارمند در این روز، حداکثر 15 کاراکتر
      */
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 15)
