@@ -9,65 +9,75 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * مخزن دسترسی و مدیریت تخصیص شیفت‌های کاری به کارکنان.
+ * مخزن دسترسی و مدیریت تخصیص شیفت‌های کاری به کارکنان ({@link ShiftAssignment}).
+ *
+ * <p>قواعد مشترک همه متدهای جست‌وجو در این مخزن:
+ * <ul>
+ *   <li>{@code Between} هر دو سر بازه را شامل می‌شود (بازه بسته).</li>
+ *   <li>متدهایی که {@link List} برمی‌گردانند، در صورت نبودن نتیجه لیست خالی
+ *       برمی‌گردانند، نه {@code null}.</li>
+ *   <li>پارامترها باید غیر {@code null} باشند.</li>
+ * </ul>
+ *
+ * @author siyavash-afeilyzadeh
+ * @since 1.0.0
  */
 @Repository
 public interface ShiftAssignmentRepository extends JpaRepository<ShiftAssignment, UUID> {
 
-    // ====================== جست‌وجو بر اساس کارمند ======================
+    // region جست‌وجو بر اساس کارمند
 
-    // دریافت تخصیص‌های یک کارمند
     List<ShiftAssignment> findAllByEmployeeId(UUID employeeId);
 
-    // دریافت تخصیص‌های یک کارمند در بازه زمانی
     List<ShiftAssignment> findAllByEmployeeIdAndWorkDateBetween(
             UUID employeeId,
             LocalDate startDate,
             LocalDate endDate);
 
-    // دریافت تخصیص‌های یک کارمند در یک تاریخ
     List<ShiftAssignment> findAllByEmployeeIdAndWorkDate(
             UUID employeeId,
             LocalDate workDate);
 
-    // ====================== جست‌وجو بر اساس تاریخ ======================
+    // endregion
 
-    // دریافت تخصیص‌های یک روز کاری
+    // region جست‌وجو بر اساس تاریخ
+
     List<ShiftAssignment> findAllByWorkDate(LocalDate workDate);
 
-    // دریافت تخصیص‌ها در بازه زمانی
     List<ShiftAssignment> findAllByWorkDateBetween(
             LocalDate startDate,
             LocalDate endDate);
 
-    // ====================== جست‌وجو بر اساس شیفت ======================
+    // endregion
 
-    // دریافت تخصیص‌های یک شیفت
+    // region جست‌وجو بر اساس شیفت
+
     List<ShiftAssignment> findAllByShiftId(UUID shiftId);
 
-    // دریافت تخصیص‌های یک شیفت در تاریخ مشخص
     List<ShiftAssignment> findAllByShiftIdAndWorkDate(
             UUID shiftId,
             LocalDate workDate);
 
-    // ====================== بررسی وجود تخصیص ======================
+    // endregion
 
-    // بررسی تخصیص شیفت به کارمند در تاریخ مشخص
+    // region بررسی وجود تخصیص
+
     boolean existsByEmployeeIdAndWorkDate(
             UUID employeeId,
             LocalDate workDate);
 
-    // بررسی تخصیص شیفت به کارمند در تاریخ و شیفت مشخص
     boolean existsByEmployeeIdAndWorkDateAndShiftId(
             UUID employeeId,
             LocalDate workDate,
             UUID shiftId);
 
-    // ====================== جست‌وجو بر اساس حضور و غیاب ======================
+    // endregion
 
-    // دریافت تخصیص‌های دارای سابقه حضور و غیاب
+    // region جست‌وجو بر اساس حضور و غیاب
+
     List<ShiftAssignment> findAllByAttendanceRecordIsNotNull();
 
-    // دریافت تخصیص‌های فاقد سابقه حضور و غیاب
     List<ShiftAssignment> findAllByAttendanceRecordIsNull();
+
+    // endregion
 }

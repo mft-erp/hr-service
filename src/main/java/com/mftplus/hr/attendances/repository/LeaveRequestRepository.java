@@ -11,109 +11,120 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * مخزن دسترسی و مدیریت درخواست‌های مرخصی کارکنان.
+ * مخزن دسترسی و مدیریت درخواست‌های مرخصی کارکنان ({@link LeaveRequest}).
+ *
+ * <p>قواعد مشترک همه متدهای جست‌وجو در این مخزن:
+ * <ul>
+ *   <li>{@code Between} هر دو سر بازه را شامل می‌شود (بازه بسته).</li>
+ *   <li>{@code Before}، {@code After} و {@code GreaterThan} مقایسه اکید هستند
+ *       و خود مقدار مرز در نتیجه نمی‌آید.</li>
+ *   <li>متدهایی که {@link List} برمی‌گردانند، در صورت نبودن نتیجه لیست خالی
+ *       برمی‌گردانند، نه {@code null}.</li>
+ *   <li>پارامترها باید غیر {@code null} باشند.</li>
+ * </ul>
+ *
+ * @author siyavash-afeilyzadeh
+ * @see LeaveStatus
+ * @see LeaveType
+ * @since 1.0.0
  */
 @Repository
 public interface LeaveRequestRepository extends JpaRepository<LeaveRequest, UUID> {
 
-    // ====================== جست‌وجو بر اساس کارمند ======================
+    // region جست‌وجو بر اساس کارمند
 
-    // دریافت کلیه درخواست‌های مرخصی یک کارمند
     List<LeaveRequest> findAllByEmployeeId(UUID employeeId);
 
-    // دریافت درخواست‌های مرخصی یک کارمند بر اساس وضعیت
     List<LeaveRequest> findAllByEmployeeIdAndStatus(
             UUID employeeId,
             LeaveStatus status);
 
-    // دریافت درخواست‌های مرخصی یک کارمند بر اساس نوع مرخصی
     List<LeaveRequest> findAllByEmployeeIdAndType(
             UUID employeeId,
             LeaveType type);
 
-    // ====================== جست‌وجو بر اساس وضعیت و نوع مرخصی ======================
+    // endregion
 
-    // دریافت درخواست‌های مرخصی بر اساس وضعیت
+    // region جست‌وجو بر اساس وضعیت و نوع مرخصی
+
     List<LeaveRequest> findAllByStatus(LeaveStatus status);
 
-    // دریافت درخواست‌های مرخصی بر اساس نوع مرخصی
     List<LeaveRequest> findAllByType(LeaveType type);
 
-    // دریافت درخواست‌های مرخصی بر اساس وضعیت و نوع مرخصی
     List<LeaveRequest> findAllByStatusAndType(
             LeaveStatus status,
             LeaveType type);
 
-    // ====================== جست‌وجو بر اساس بازه زمانی ======================
+    // endregion
 
-    // دریافت درخواست‌های مرخصی بر اساس تاریخ شروع در بازه مشخص
+    // region جست‌وجو بر اساس بازه زمانی
+
     List<LeaveRequest> findAllByStartDateBetween(
             LocalDate startDate,
             LocalDate endDate);
 
-    // دریافت درخواست‌های مرخصی یک کارمند بر اساس تاریخ شروع در بازه مشخص
     List<LeaveRequest> findAllByEmployeeIdAndStartDateBetween(
             UUID employeeId,
             LocalDate startDate,
             LocalDate endDate);
 
-    // دریافت درخواست‌های مرخصی یک کارمند بر اساس وضعیت در بازه زمانی مشخص
     List<LeaveRequest> findAllByEmployeeIdAndStatusAndStartDateBetween(
             UUID employeeId,
             LeaveStatus status,
             LocalDate startDate,
             LocalDate endDate);
 
-    // ====================== جست‌وجو بر اساس هم‌پوشانی بازه مرخصی ======================
+    // endregion
 
-    // دریافت درخواست‌های مرخصی دارای هم‌پوشانی با بازه زمانی مشخص
+    // region جست‌وجو بر اساس هم‌پوشانی بازه مرخصی
+
     List<LeaveRequest> findAllByStartDateLessThanEqualAndEndDateGreaterThanEqual(
             LocalDate endDate,
             LocalDate startDate);
 
-    // دریافت درخواست‌های مرخصی یک کارمند دارای هم‌پوشانی با بازه زمانی مشخص
     List<LeaveRequest> findAllByEmployeeIdAndStartDateLessThanEqualAndEndDateGreaterThanEqual(
             UUID employeeId,
             LocalDate endDate,
             LocalDate startDate);
 
-    // دریافت درخواست‌های مرخصی یک کارمند بر اساس وضعیت و هم‌پوشانی بازه زمانی
     List<LeaveRequest> findAllByEmployeeIdAndStatusAndStartDateLessThanEqualAndEndDateGreaterThanEqual(
             UUID employeeId,
             LeaveStatus status,
             LocalDate endDate,
             LocalDate startDate);
 
-    // ====================== بررسی وجود درخواست مرخصی ======================
+    // endregion
 
-    // بررسی وجود درخواست مرخصی یک کارمند در بازه زمانی مشخص
+    // region بررسی وجود درخواست مرخصی
+
     boolean existsByEmployeeIdAndStartDateLessThanEqualAndEndDateGreaterThanEqual(
             UUID employeeId,
             LocalDate endDate,
             LocalDate startDate);
 
-    // بررسی وجود درخواست مرخصی یک کارمند بر اساس وضعیت در بازه زمانی مشخص
     boolean existsByEmployeeIdAndStatusAndStartDateLessThanEqualAndEndDateGreaterThanEqual(
             UUID employeeId,
             LeaveStatus status,
             LocalDate endDate,
             LocalDate startDate);
 
-    // ====================== جست‌وجو بر اساس تأییدکننده ======================
+    // endregion
 
-    // دریافت درخواست‌های بررسی‌شده توسط کاربر مشخص
+    // region جست‌وجو بر اساس تأییدکننده
+
     List<LeaveRequest> findAllByApprovedByUserId(UUID userId);
 
-    // دریافت درخواست‌های مرخصی بر اساس تأییدکننده و وضعیت
     List<LeaveRequest> findAllByApprovedByUserIdAndStatus(
             UUID userId,
             LeaveStatus status);
 
-    // ====================== مرتب‌سازی درخواست‌های مرخصی ======================
+    // endregion
 
-    // دریافت درخواست‌های مرخصی یک کارمند به ترتیب تاریخ شروع
+    // region مرتب‌سازی درخواست‌های مرخصی
+
     List<LeaveRequest> findAllByEmployeeIdOrderByStartDateDesc(UUID employeeId);
 
-    // دریافت درخواست‌های مرخصی به ترتیب تاریخ شروع
     List<LeaveRequest> findAllByOrderByStartDateDesc();
+
+    // endregion
 }

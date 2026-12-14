@@ -1,5 +1,6 @@
 package com.mftplus.hr.attendances.repository;
 
+import com.mftplus.hr.attendances.model.Holiday;
 import com.mftplus.hr.attendances.model.Shift;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
@@ -9,37 +10,44 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * مخزن دسترسی و مدیریت اطلاعات شیفت‌های کاری تعریف‌شده در سیستم.
+ * مخزن دسترسی و مدیریت اطلاعات شیفت‌های کاری تعریف‌شده در سیستم. ({@link Shift}).
+ *
+ * <p>قواعد مشترک همه متدهای جست‌وجو در این مخزن:
+ * <ul>
+ *   <li>متدهایی که {@link List} برمی‌گردانند، در صورت نبودن نتیجه لیست خالی
+ *       برمی‌گردانند، نه {@code null}.</li>
+ *   <li>پارامترها باید غیر {@code null} باشند.</li>
+ * </ul>
+ *
+ * @author siyavash-afeilyzadeh
+ * @since 1.0.0
  */
 @Repository
 public interface ShiftRepository extends JpaRepository<Shift, UUID> {
 
-    // ====================== جست‌وجو بر اساس عنوان ======================
+    // region جست‌وجو بر اساس عنوان
 
-    // جست‌وجوی شیفت با عنوان
     Optional<Shift> findByName(String name);
 
-    // بررسی وجود شیفت با عنوان
     boolean existsByName(String name);
 
+    // endregion
 
-    // ====================== جست‌وجو بر اساس وضعیت ======================
+    // region جست‌وجو بر اساس وضعیت
 
-    // دریافت فهرست شیفت‌های فعال
     List<Shift> findAllByIsActiveTrue();
 
-    // دریافت فهرست شیفت‌های غیرفعال
     List<Shift> findAllByIsActiveFalse();
 
-    // بررسی وجود شیفت فعال با عنوان
     boolean existsByNameAndIsActiveTrue(String name);
 
+    // endregion
 
-    // ====================== جست‌وجو بر اساس تخصیص ======================
+    // region جست‌وجو بر اساس تخصیص
 
-    // دریافت شیفت‌های تخصیص‌یافته به کارکنان
     List<Shift> findAllByAssignmentsIsNotEmpty();
 
-    // دریافت شیفت‌های بدون تخصیص
     List<Shift> findAllByAssignmentsIsEmpty();
+
+    // endregion
 }
