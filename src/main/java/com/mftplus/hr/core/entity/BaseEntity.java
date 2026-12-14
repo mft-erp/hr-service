@@ -62,7 +62,7 @@ public class BaseEntity implements Serializable {
      */
     @Builder.Default
     @Column(name = "deleted")
-    private boolean deleted = false;
+    private boolean isDeleted = false;
 
     /**
      * نسخهٔ رکورد برای کنترل هم‌زمانی خوش‌بینانه.
