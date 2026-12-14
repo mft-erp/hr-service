@@ -55,7 +55,7 @@ public class BaseEntity implements Serializable {
      */
     @Builder.Default
     @Column(nullable = false)
-    private boolean active = true;
+    private boolean isActive = true;
 
     /**
      * مشخص می‌کند رکورد به‌صورت نرم حذف شده است یا خیر.
