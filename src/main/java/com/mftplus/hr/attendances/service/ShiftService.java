@@ -2,7 +2,10 @@ package com.mftplus.hr.attendances.service;
 
 import com.mftplus.hr.attendances.exception.ShiftNotFoundException;
 import com.mftplus.hr.attendances.model.Shift;
+import com.mftplus.hr.attendances.model.ShiftAssignment;
+import com.mftplus.hr.attendances.repository.ShiftAssignmentRepository;
 import com.mftplus.hr.attendances.repository.ShiftRepository;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -11,45 +14,59 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * این کلاس عملیات مدیریتی مربوط به شیفت‌های کاری را انجام می‌دهد.
- * شامل ثبت، ویرایش، حذف و بازیابی اطلاعات شیفت‌ها و وضعیت فعالیت آن‌ها است.
- * Note: @Transactional(readOnly = true) -->
- * برای متدهایی که فقط اطلاعات رو از دیتابیس می‌خونن و هیچ تغییری در داده‌ها ایجاد نمی‌کنن
+ * سرویس مدیریت شیفت‌ها ({@link Shift}).
+ *
+ * <p>  این کلاس عملیات مدیریتی مربوط به شیفت‌های کاری را انجام می‌دهد.
+ * این کلاس بدون حالت (stateless) است و عملیات
+ * دیتابیس را به {@link ShiftRepository} می‌سپارد.
+ *
+ * <p>مدیریت تراکنش:
+ * <ul>
+ *   <li>همه متدها به‌صورت پیش‌فرض تراکنشی هستند ({@code @Transactional} روی کلاس).</li>
+ *   <li>متدهایی که فقط می‌خوانند و داده‌ای تغییر نمی‌دهند با
+ *       {@code @Transactional(readOnly = true)} علامت‌گذاری شده‌اند.</li>
+ * </ul>
+ *
+ * @author siyavash-afeilyzadeh
+ * @since 1.0.0
+ * @see ShiftRepository
+ * @see Shift
  */
 @Service
 @Transactional
 public class ShiftService {
 
-    // ====================== فیلدهای داخلی ======================
-
-    // مخزن دسترسی و مدیریت اطلاعات شیفت‌ها
+    // region زیرساخت
     private final ShiftRepository repository;
 
-    // ====================== سازنده کلاس ======================
-
-    // مقداردهی مخزن اطلاعات شیفت‌ها
     public ShiftService(ShiftRepository repository){
         this.repository = repository;
     }
 
-    // ====================== عملیات CRUD ======================
+    // endregion
 
-    // ثبت اطلاعات شیفت
+    // region عملیات CRUD
+
     public void save(Shift shift){
         repository.save(shift);
     }
 
-    // ویرایش اطلاعات شیفت
+    public List<Shift> saveAll(Iterable<Shift> shifts) {
+        return repository.saveAll(shifts);
+    }
+
     public void update(Shift shift){
         repository.save(shift);
     }
 
-    // حذف شیفت بر اساس شناسه
+    public List<Shift> updateAll(Iterable<Shift> shifts) {
+        return repository.saveAll(shifts);
+    }
+
     public void delete(UUID id){
         repository.deleteById(id);
     }
 
-    // جست‌وجوی شیفت بر اساس شناسه
     @Transactional(readOnly = true)
     public Shift findById(UUID id) {
         return repository.findById(id).orElseThrow(
@@ -57,15 +74,20 @@ public class ShiftService {
         );
     }
 
-    // جست‌وجوی کل شیفت ها
     @Transactional(readOnly = true)
     public List<Shift> findAll() {
         return repository.findAll();
     }
 
-    // ====================== جست‌وجو بر اساس عنوان ======================
+    @Transactional(readOnly = true)
+    public List<Shift> findAllAndPaging(int page, int size) {
+        return repository.findAll(PageRequest.of(page, size)).getContent();
+    }
 
-    // بررسی وجود شیفت با عنوان
+    // endregion
+
+    // region جست‌وجو بر اساس عنوان
+
     @Transactional(readOnly = true)
     public Shift findByName(String name) {
         return repository.findByName(name).orElseThrow(
@@ -75,43 +97,43 @@ public class ShiftService {
         );
     }
 
-    // بررسی وجود شیفت با عنوان
     @Transactional(readOnly = true)
     public boolean existsByName(String name) {
         return repository.existsByName(name);
     }
 
-    // ====================== جست‌وجو بر اساس وضعیت ======================
+    // endregion
 
-    // دریافت فهرست شیفت‌های فعال
+    // region جست‌وجو بر اساس وضعیت
+
     @Transactional(readOnly = true)
     public List<Shift> findAllByIsActiveTrue(){
         return repository.findAllByIsActiveTrue();
     };
 
-    // دریافت فهرست شیفت‌های غیرفعال
     @Transactional(readOnly = true)
     public List<Shift> findAllByIsActiveFalse() {
         return repository.findAllByIsActiveFalse();
     };
 
-    // بررسی وجود شیفت فعال با عنوان
     @Transactional(readOnly = true)
     public boolean existsByNameAndIsActiveTrue(String name) {
         return repository.existsByNameAndIsActiveTrue(name);
     };
 
-    // ====================== جست‌وجو بر اساس تخصیص ======================
+    // endregion
 
-    // دریافت شیفت‌های تخصیص‌یافته به کارکنان
+    // region جست‌وجو بر اساس تخصیص
+
     @Transactional(readOnly = true)
     public List<Shift> findAllByAssignmentsIsNotEmpty() {
         return repository.findAllByAssignmentsIsNotEmpty();
     }
 
-    // دریافت شیفت‌های بدون تخصیص
     @Transactional(readOnly = true)
     public List<Shift> findAllByAssignmentsIsEmpty() {
         return repository.findAllByAssignmentsIsEmpty();
     }
+
+    // endregion
 }

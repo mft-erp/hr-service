@@ -3,8 +3,11 @@ package com.mftplus.hr.attendances.service;
 import com.mftplus.hr.attendances.enums.LeaveStatus;
 import com.mftplus.hr.attendances.enums.LeaveType;
 import com.mftplus.hr.attendances.exception.LeaveRequestNotFoundException;
+import com.mftplus.hr.attendances.model.Holiday;
 import com.mftplus.hr.attendances.model.LeaveRequest;
+import com.mftplus.hr.attendances.repository.HolidayRepository;
 import com.mftplus.hr.attendances.repository.LeaveRequestRepository;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,45 +16,64 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * این کلاس عملیات مدیریتی مربوط به درخواست‌های مرخصی کارکنان را انجام می‌دهد.
- * شامل ثبت، ویرایش، حذف و بازیابی درخواست‌ها، بازه زمانی مرخصی، نوع درخواست و وضعیت بررسی آن‌ها است.
- * همچنین مسئول مدیریت اطلاعات مربوط به تأییدکننده و علت درخواست مرخصی است.
- * Note: @Transactional(readOnly = true) -->
- * برای متدهایی که فقط اطلاعات رو از دیتابیس می‌خونن و هیچ تغییری در داده‌ها ایجاد نمی‌کنن
+ * سرویس مدیریت مرخصیها ({@link LeaveRequest}).
+ *
+ * <p>این کلاس عملیات مدیریتی مربوط به درخواست‌های مرخصی کارکنان را انجام می‌دهد.
+ * این کلاس بدون حالت (stateless) است و عملیات
+ * دیتابیس را به {@link LeaveRequestRepository} می‌سپارد.
+ *
+ * <p>مدیریت تراکنش:
+ * <ul>
+ *   <li>همه متدها به‌صورت پیش‌فرض تراکنشی هستند ({@code @Transactional} روی کلاس).</li>
+ *   <li>متدهایی که فقط می‌خوانند و داده‌ای تغییر نمی‌دهند با
+ *       {@code @Transactional(readOnly = true)} علامت‌گذاری شده‌اند.</li>
+ * </ul>
+ *
+ * @author siyavash-afeilyzadeh
+ * @since 1.0.0
+ * @see LeaveRequestRepository
+ * @see LeaveRequest
  */
 @Service
 @Transactional
 public class LeaveRequestService {
 
-    // ====================== فیلدهای داخلی ======================
+    // region زیرساخت
 
-    // مخزن دسترسی و مدیریت اطلاعات درخواست‌های مرخصی کارکنان
     private final LeaveRequestRepository repository;
-
-    // ====================== سازنده کلاس ======================
 
     public LeaveRequestService(LeaveRequestRepository repository) {
         this.repository = repository;
     }
 
-    // ====================== عملیات CRUD ======================
+    // endregion
 
-    // ثبت اطلاعات درخواست‌های مرخصی کارکنان
+    // region عملیات CRUD
+
     public void save(LeaveRequest leaveRequest) {
         repository.save(leaveRequest);
     }
 
-    // ویرایش اطلاعات درخواست‌های مرخصی کارکنان
+    public List<LeaveRequest> saveAll(Iterable<LeaveRequest> leaveRequests) {
+        return repository.saveAll(leaveRequests);
+    }
+
     public void update(LeaveRequest leaveRequest) {
         repository.save(leaveRequest);
     }
 
-    // حذف درخواست‌های مرخصی کارکنان بر اساس شناسه
+    public List<LeaveRequest> updateAll(Iterable<LeaveRequest> leaveRequests) {
+        return repository.saveAll(leaveRequests);
+    }
+
     public void delete(UUID id) {
         repository.deleteById(id);
     }
 
-    // جست‌وجوی درخواست مرخصی کارکنان بر اساس شناسه
+    public void deleteAllById(Iterable<UUID> ids) {
+        repository.deleteAllById(ids);
+    }
+
     @Transactional(readOnly = true)
     public LeaveRequest findById(UUID id) {
         return repository.findById(id).orElseThrow(
@@ -59,21 +81,25 @@ public class LeaveRequestService {
         );
     }
 
-    // جست‌وجوی کل درخواست‌های مرخصی کارکنان
     @Transactional(readOnly = true)
     public List<LeaveRequest> findAll() {
         return repository.findAll();
     }
 
-    // ====================== جست‌وجو بر اساس کارمند ======================
+    @Transactional(readOnly = true)
+    public List<LeaveRequest> findAllAndPaging(int page, int size) {
+        return repository.findAll(PageRequest.of(page, size)).getContent();
+    }
 
-    // دریافت کلیه درخواست‌های مرخصی یک کارمند
+    // endregion
+
+    // region جست‌وجو بر اساس کارمند
+
     @Transactional(readOnly = true)
     public List<LeaveRequest> findAllByEmployeeId(UUID employeeId) {
         return repository.findAllByEmployeeId(employeeId);
     }
 
-    // دریافت درخواست‌های مرخصی یک کارمند بر اساس وضعیت
     @Transactional(readOnly = true)
     public List<LeaveRequest> findAllByEmployeeIdAndStatus(
             UUID employeeId,
@@ -81,7 +107,6 @@ public class LeaveRequestService {
         return repository.findAllByEmployeeIdAndStatus(employeeId, status);
     }
 
-    // دریافت درخواست‌های مرخصی یک کارمند بر اساس نوع مرخصی
     @Transactional(readOnly = true)
     public List<LeaveRequest> findAllByEmployeeIdAndType(
             UUID employeeId,
@@ -89,21 +114,20 @@ public class LeaveRequestService {
         return repository.findAllByEmployeeIdAndType(employeeId, type);
     }
 
-    // ====================== جست‌وجو بر اساس وضعیت و نوع مرخصی ======================
+    // endregion
 
-    // دریافت درخواست‌های مرخصی بر اساس وضعیت
+    // region جست‌وجو بر اساس وضعیت و نوع مرخصی
+
     @Transactional(readOnly = true)
     public List<LeaveRequest> findAllByStatus(LeaveStatus status) {
         return repository.findAllByStatus(status);
     }
 
-    // دریافت درخواست‌های مرخصی بر اساس نوع مرخصی
     @Transactional(readOnly = true)
     public List<LeaveRequest> findAllByType(LeaveType type) {
         return repository.findAllByType(type);
     }
 
-    // دریافت درخواست‌های مرخصی بر اساس وضعیت و نوع مرخصی
     @Transactional(readOnly = true)
     public List<LeaveRequest> findAllByStatusAndType(
             LeaveStatus status,
@@ -111,9 +135,10 @@ public class LeaveRequestService {
         return repository.findAllByStatusAndType(status, type);
     }
 
-    // ====================== جست‌وجو بر اساس بازه زمانی ======================
+    // endregion
 
-    // دریافت درخواست‌های مرخصی بر اساس تاریخ شروع در بازه مشخص
+    // region جست‌وجو بر اساس بازه زمانی
+
     @Transactional(readOnly = true)
     public List<LeaveRequest> findAllByStartDateBetween(
             LocalDate startDate,
@@ -121,7 +146,6 @@ public class LeaveRequestService {
         return repository.findAllByStartDateBetween(startDate, endDate);
     }
 
-    // دریافت درخواست‌های مرخصی یک کارمند بر اساس تاریخ شروع در بازه مشخص
     @Transactional(readOnly = true)
     public List<LeaveRequest> findAllByEmployeeIdAndStartDateBetween(
             UUID employeeId,
@@ -130,7 +154,6 @@ public class LeaveRequestService {
         return repository.findAllByEmployeeIdAndStartDateBetween(employeeId, startDate, endDate);
     }
 
-    // دریافت درخواست‌های مرخصی یک کارمند بر اساس وضعیت در بازه زمانی مشخص
     @Transactional(readOnly = true)
     public List<LeaveRequest> findAllByEmployeeIdAndStatusAndStartDateBetween(
             UUID employeeId,
@@ -142,9 +165,10 @@ public class LeaveRequestService {
                         employeeId, status, startDate, endDate);
     }
 
-    // ====================== جست‌وجو بر اساس هم‌پوشانی بازه مرخصی ======================
+    // endregion
 
-    // دریافت درخواست‌های مرخصی دارای هم‌پوشانی با بازه زمانی مشخص
+    // region جست‌وجو بر اساس هم‌پوشانی بازه مرخصی
+
     @Transactional(readOnly = true)
     public List<LeaveRequest> findAllByStartDateLessThanEqualAndEndDateGreaterThanEqual(
             LocalDate endDate,
@@ -154,7 +178,6 @@ public class LeaveRequestService {
                         endDate, startDate);
     }
 
-    // دریافت درخواست‌های مرخصی یک کارمند دارای هم‌پوشانی با بازه زمانی مشخص
     @Transactional(readOnly = true)
     public List<LeaveRequest> findAllByEmployeeIdAndStartDateLessThanEqualAndEndDateGreaterThanEqual(
             UUID employeeId,
@@ -165,7 +188,6 @@ public class LeaveRequestService {
                         employeeId, endDate, startDate);
     }
 
-    // دریافت درخواست‌های مرخصی یک کارمند بر اساس وضعیت و هم‌پوشانی بازه زمانی
     @Transactional(readOnly = true)
     public List<LeaveRequest> findAllByEmployeeIdAndStatusAndStartDateLessThanEqualAndEndDateGreaterThanEqual(
             UUID employeeId,
@@ -177,9 +199,10 @@ public class LeaveRequestService {
                         employeeId, status, endDate, startDate);
     }
 
-    // ====================== بررسی وجود درخواست مرخصی ======================
+    // endregion
 
-    // بررسی وجود درخواست مرخصی یک کارمند در بازه زمانی مشخص
+    // region بررسی وجود درخواست مرخصی
+
     @Transactional(readOnly = true)
     public boolean existsByEmployeeIdAndStartDateLessThanEqualAndEndDateGreaterThanEqual(
             UUID employeeId,
@@ -190,7 +213,6 @@ public class LeaveRequestService {
                         employeeId, endDate, startDate);
     }
 
-    // بررسی وجود درخواست مرخصی یک کارمند بر اساس وضعیت در بازه زمانی مشخص
     @Transactional(readOnly = true)
     public boolean existsByEmployeeIdAndStatusAndStartDateLessThanEqualAndEndDateGreaterThanEqual(
             UUID employeeId,
@@ -202,15 +224,15 @@ public class LeaveRequestService {
                         employeeId, status, endDate, startDate);
     }
 
-    // ====================== جست‌وجو بر اساس تأییدکننده ======================
+    // endregion
 
-    // دریافت درخواست‌های بررسی‌شده توسط کاربر مشخص
+    // region جست‌وجو بر اساس تأییدکننده
+
     @Transactional(readOnly = true)
     public List<LeaveRequest> findAllByApprovedByUserId(UUID userId) {
         return repository.findAllByApprovedByUserId(userId);
     }
 
-    // دریافت درخواست‌های مرخصی بر اساس تأییدکننده و وضعیت
     @Transactional(readOnly = true)
     public List<LeaveRequest> findAllByApprovedByUserIdAndStatus(
             UUID userId,
@@ -218,18 +240,19 @@ public class LeaveRequestService {
         return repository.findAllByApprovedByUserIdAndStatus(userId, status);
     }
 
-    // ====================== مرتب‌سازی درخواست‌های مرخصی ======================
+    // endregion
 
-    // دریافت درخواست‌های مرخصی یک کارمند به ترتیب تاریخ شروع
+    // region مرتب‌سازی درخواست‌های مرخصی
+
     @Transactional(readOnly = true)
     public List<LeaveRequest> findAllByEmployeeIdOrderByStartDateDesc(UUID employeeId) {
         return repository.findAllByEmployeeIdOrderByStartDateDesc(employeeId);
     }
 
-    // دریافت درخواست‌های مرخصی به ترتیب تاریخ شروع
     @Transactional(readOnly = true)
     public List<LeaveRequest> findAllByOrderByStartDateDesc() {
         return repository.findAllByOrderByStartDateDesc();
     }
 
+    // endregion
 }

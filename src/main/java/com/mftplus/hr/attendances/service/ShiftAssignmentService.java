@@ -1,8 +1,11 @@
 package com.mftplus.hr.attendances.service;
 
 import com.mftplus.hr.attendances.exception.ShiftAssignmentNotFoundException;
+import com.mftplus.hr.attendances.model.LeaveRequest;
 import com.mftplus.hr.attendances.model.ShiftAssignment;
+import com.mftplus.hr.attendances.repository.LeaveRequestRepository;
 import com.mftplus.hr.attendances.repository.ShiftAssignmentRepository;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -11,45 +14,58 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * این کلاس عملیات مدیریتی مربوط به تخصیص شیفت‌های کاری را انجام می‌دهد.
- * شامل تخصیص شیفت به کارکنان بر اساس تاریخ کاری و بازیابی اطلاعات تخصیص‌ها است.
- * Note: @Transactional(readOnly = true) -->
- *  * برای متدهایی که فقط اطلاعات رو از دیتابیس می‌خونن و هیچ تغییری در داده‌ها ایجاد نمی‌کنن
+ * سرویس مدیریت تخصیص شیفت‌ها ({@link ShiftAssignment}).
+ *
+ * <p>این کلاس عملیات مدیریتی مربوط به تخصیص شیفت‌های کاری را انجام می‌دهد.
+ * این کلاس بدون حالت (stateless) است و عملیات
+ * دیتابیس را به {@link ShiftAssignmentRepository} می‌سپارد.
+ *
+ * <p>مدیریت تراکنش:
+ * <ul>
+ *   <li>همه متدها به‌صورت پیش‌فرض تراکنشی هستند ({@code @Transactional} روی کلاس).</li>
+ *   <li>متدهایی که فقط می‌خوانند و داده‌ای تغییر نمی‌دهند با
+ *       {@code @Transactional(readOnly = true)} علامت‌گذاری شده‌اند.</li>
+ * </ul>
+ *
+ * @author siyavash-afeilyzadeh
+ * @since 1.0.0
+ * @see ShiftAssignmentRepository
+ * @see ShiftAssignment
  */
 @Service
 @Transactional
 public class ShiftAssignmentService {
 
-    // ====================== فیلدهای داخلی ======================
-
-    // مخزن دسترسی و مدیریت اطلاعات تخصیص شیفت‌ها
+    // region زیرساخت
     private final ShiftAssignmentRepository repository;
 
-    // ====================== سازنده کلاس ======================
-
-    // مقداردهی مخزن اطلاعات تخصیص شیفت‌ها
     public ShiftAssignmentService(ShiftAssignmentRepository repository) {
         this.repository = repository;
     }
 
-    // ====================== عملیات CRUD ======================
+    // endregion
 
-    // ثبت اطلاعات تخصیص شیفت
+    // region عملیات CRUD
     public void save(ShiftAssignment shiftAssignment){
         repository.save(shiftAssignment);
     }
 
-    // ویرایش اطلاعات تخصیص شیفت
+    public List<ShiftAssignment> saveAll(Iterable<ShiftAssignment> shiftAssignments) {
+        return repository.saveAll(shiftAssignments);
+    }
+
     public void update(ShiftAssignment shiftAssignment){
         repository.save(shiftAssignment);
     }
 
-    // حذف تخصیص شیفت بر اساس شناسه
+    public List<ShiftAssignment> updateAll(Iterable<ShiftAssignment> shiftAssignments) {
+        return repository.saveAll(shiftAssignments);
+    }
+
     public void delete(UUID id){
         repository.deleteById(id);
     }
 
-    // جست‌وجوی تخصیص شیفت بر اساس شناسه
     @Transactional(readOnly = true)
     public ShiftAssignment findById(UUID id) {
         return repository.findById(id).orElseThrow(
@@ -57,21 +73,25 @@ public class ShiftAssignmentService {
         );
     }
 
-    // جست‌وجوی کل تخصیص شیفت ها
     @Transactional(readOnly = true)
     public List<ShiftAssignment> findAll() {
         return repository.findAll();
     }
 
-    // ====================== جست‌وجو بر اساس کارمند ======================
+    @Transactional(readOnly = true)
+    public List<ShiftAssignment> findAllAndPaging(int page, int size) {
+        return repository.findAll(PageRequest.of(page, size)).getContent();
+    }
 
-    // دریافت تخصیص‌های یک کارمند
+    // endregion
+
+    // region جست‌وجو بر اساس کارمند
+
     @Transactional(readOnly = true)
     public List<ShiftAssignment> findAllByEmployeeId(UUID employeeId){
         return repository.findAllByEmployeeId(employeeId);
     }
 
-    // دریافت تخصیص‌های یک کارمند در بازه زمانی
     @Transactional(readOnly = true)
     public List<ShiftAssignment> findAllByEmployeeIdAndWorkDateBetween(
             UUID employeeId,
@@ -80,7 +100,6 @@ public class ShiftAssignmentService {
         return repository.findAllByEmployeeIdAndWorkDateBetween(employeeId, startDate, endDate);
     }
 
-    // دریافت تخصیص‌های یک کارمند در یک تاریخ
     @Transactional(readOnly = true)
     public List<ShiftAssignment> findAllByEmployeeIdAndWorkDate(
             UUID employeeId,
@@ -88,15 +107,15 @@ public class ShiftAssignmentService {
         return repository.findAllByEmployeeIdAndWorkDate(employeeId, workDate);
     }
 
-    // ====================== جست‌وجو بر اساس تاریخ ======================
+    // endregion
 
-    // دریافت تخصیص‌های یک روز کاری
+    // region جست‌وجو بر اساس تاریخ
+
     @Transactional(readOnly = true)
     public List<ShiftAssignment> findAllByWorkDate(LocalDate workDate) {
         return repository.findAllByWorkDate(workDate);
     }
 
-    // دریافت تخصیص‌ها در بازه زمانی
     @Transactional(readOnly = true)
     public List<ShiftAssignment> findAllByWorkDateBetween(
             LocalDate startDate,
@@ -104,15 +123,15 @@ public class ShiftAssignmentService {
         return repository.findAllByWorkDateBetween(startDate, endDate);
     }
 
-    // ====================== جست‌وجو بر اساس شیفت ======================
+    // endregion
 
-    // دریافت تخصیص‌های یک شیفت
+    // region جست‌وجو بر اساس شیفت
+
     @Transactional(readOnly = true)
     public List<ShiftAssignment> findAllByShiftId(UUID shiftId) {
         return repository.findAllByShiftId(shiftId);
     }
 
-    // دریافت تخصیص‌های یک شیفت در تاریخ مشخص
     @Transactional(readOnly = true)
     public List<ShiftAssignment> findAllByShiftIdAndWorkDate(
             UUID shiftId,
@@ -120,9 +139,10 @@ public class ShiftAssignmentService {
         return repository.findAllByShiftIdAndWorkDate(shiftId, workDate);
     }
 
-    // ====================== بررسی وجود تخصیص ======================
+    // endregion
 
-    // بررسی تخصیص شیفت به کارمند در تاریخ مشخص
+    // region بررسی وجود تخصیص
+
     @Transactional(readOnly = true)
     public boolean existsByEmployeeIdAndWorkDate(
             UUID employeeId,
@@ -130,7 +150,6 @@ public class ShiftAssignmentService {
         return repository.existsByEmployeeIdAndWorkDate(employeeId, workDate);
     }
 
-    // بررسی تخصیص شیفت به کارمند در تاریخ و شیفت مشخص
     @Transactional(readOnly = true)
     public boolean existsByEmployeeIdAndWorkDateAndShiftId(
             UUID employeeId,
@@ -139,17 +158,19 @@ public class ShiftAssignmentService {
         return repository.existsByEmployeeIdAndWorkDateAndShiftId(employeeId, workDate, shiftId);
     }
 
-    // ====================== جست‌وجو بر اساس حضور و غیاب ======================
+    // endregion
 
-    // دریافت تخصیص‌های دارای سابقه حضور و غیاب
+    // region جست‌وجو بر اساس حضور و غیاب
+
     @Transactional(readOnly = true)
     public List<ShiftAssignment> findAllByAttendanceRecordIsNotNull() {
         return repository.findAllByAttendanceRecordIsNotNull();
     }
 
-    // دریافت تخصیص‌های فاقد سابقه حضور و غیاب
     @Transactional(readOnly = true)
     public List<ShiftAssignment> findAllByAttendanceRecordIsNull() {
         return repository.findAllByAttendanceRecordIsNull();
     }
+
+    // endregion
 }

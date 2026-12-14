@@ -4,6 +4,7 @@ import com.mftplus.hr.attendances.enums.AttendanceStatus;
 import com.mftplus.hr.attendances.exception.AttendanceRecordNotFoundException;
 import com.mftplus.hr.attendances.model.AttendanceRecord;
 import com.mftplus.hr.attendances.repository.AttendanceRecordRepository;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,45 +14,65 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * این کلاس عملیات مدیریتی مربوط به سوابق حضور و غیاب را انجام می‌دهد.
- * شامل ثبت، ویرایش، حذف و بازیابی اطلاعات ورود، خروج، مدت کارکرد، تأخیر و اضافه‌کاری است.
- * Note: @Transactional(readOnly = true) -->
- *  برای متدهایی که فقط اطلاعات رو از دیتابیس می‌خونن و هیچ تغییری در داده‌ها ایجاد نمی‌کنن
+ * سرویس مدیریت سوابق حضور و غیاب ({@link AttendanceRecord}).
+ *
+ * <p>عملیات ثبت، ویرایش، حذف و بازیابی سوابق ورود، خروج، مدت کارکرد، تأخیر و
+ * اضافه‌کاری را فراهم می‌کند. این کلاس بدون حالت (stateless) است و عملیات
+ * دیتابیس را به {@link AttendanceRecordRepository} می‌سپارد.
+ *
+ * <p>مدیریت تراکنش:
+ * <ul>
+ *   <li>همه متدها به‌صورت پیش‌فرض تراکنشی هستند ({@code @Transactional} روی کلاس).</li>
+ *   <li>متدهایی که فقط می‌خوانند و داده‌ای تغییر نمی‌دهند با
+ *       {@code @Transactional(readOnly = true)} علامت‌گذاری شده‌اند.</li>
+ * </ul>
+ *
+ * @author siyavash-afeilyzadeh
+ * @see AttendanceRecordRepository
+ * @see AttendanceRecord
+ * @since 1.0.0
  */
 @Service
 @Transactional
 public class AttendanceRecordService {
 
-    // ====================== فیلدهای داخلی ======================
 
-    // مخزن دسترسی و مدیریت اطلاعات سوابق حضور و غیاب
+    // region زیرساخت
+
     private AttendanceRecordRepository repository;
 
-    // ====================== سازنده کلاس ======================
-
-    // مقداردهی مخزن اطلاعات سوابق حضور و غیاب
     public AttendanceRecordService(AttendanceRecordRepository repository) {
         this.repository = repository;
     }
 
-    // ====================== عملیات CRUD ======================
+    // endregion
 
-    // ثبت اطلاعات سوابق حضور و غیاب
+    // region عملیات CRUD
+
     public void save(AttendanceRecord attendanceRecord) {
         repository.save(attendanceRecord);
     }
 
-    // ویرایش اطلاعات سوابق حضور و غیاب
+    public List<AttendanceRecord> saveAll(Iterable<AttendanceRecord> attendanceRecords) {
+        return repository.saveAll(attendanceRecords);
+    }
+
     public void update(AttendanceRecord attendanceRecord) {
         repository.save(attendanceRecord);
     }
 
-    // حذف سوابق حضور و غیاب بر اساس شناسه
+    public List<AttendanceRecord> updateAll(Iterable<AttendanceRecord> attendanceRecords) {
+        return repository.saveAll(attendanceRecords);
+    }
+
     public void delete(UUID id) {
         repository.deleteById(id);
     }
 
-    // جست‌وجوی سابقه حضور و غیاب بر اساس شناسه
+    public void deleteAllById(Iterable<UUID> ids) {
+        repository.deleteAllById(ids);
+    }
+
     @Transactional(readOnly = true)
     public AttendanceRecord findById(UUID id) {
         return repository.findById(id).orElseThrow(
@@ -59,21 +80,25 @@ public class AttendanceRecordService {
         );
     }
 
-    // جست‌وجوی کل سوابق حضور و غیاب
     @Transactional(readOnly = true)
     public List<AttendanceRecord> findAll() {
         return repository.findAll();
     }
 
-    // ====================== جست‌وجو بر اساس تاریخ ======================
+    @Transactional(readOnly = true)
+    public List<AttendanceRecord> findAllAndPaging(int page, int size) {
+        return repository.findAll(PageRequest.of(page, size)).getContent();
+    }
 
-    // کلیه سوابق تردد روز مشخص
+    // endregion
+
+    // region جست‌وجو بر اساس تاریخ
+
     @Transactional(readOnly = true)
     public List<AttendanceRecord> findAllByWorkDate(LocalDate date) {
         return repository.findAllByWorkDate(date);
     }
 
-    // کلیه سوابق تردد بازه زمانی هدف
     @Transactional(readOnly = true)
     public List<AttendanceRecord> findAllByWorkDateBetween(
             LocalDate startDate,
@@ -81,9 +106,10 @@ public class AttendanceRecordService {
         return repository.findAllByWorkDateBetween(startDate, endDate);
     }
 
-    // ====================== جست‌وجو بر اساس زمان ورود و خروج ======================
+    // endregion
 
-    // کلیه سوابق ورود قبل از ساعت مشخص در روز مشخص
+    // region جست‌وجو بر اساس زمان ورود و خروج
+
     @Transactional(readOnly = true)
     public List<AttendanceRecord> findAllByWorkDateAndCheckInBefore(
             LocalDate date,
@@ -91,7 +117,6 @@ public class AttendanceRecordService {
         return repository.findAllByWorkDateAndCheckInBefore(date, time);
     }
 
-    // کلیه سوابق ورود بعد از ساعت مشخص در روز مشخص
     @Transactional(readOnly = true)
     public List<AttendanceRecord> findAllByWorkDateAndCheckInAfter(
             LocalDate date,
@@ -99,7 +124,6 @@ public class AttendanceRecordService {
         return repository.findAllByWorkDateAndCheckInAfter(date, time);
     }
 
-    // کلیه سوابق ورود قبل از ساعت مشخص در بازه زمانی
     @Transactional(readOnly = true)
     public List<AttendanceRecord> findAllByWorkDateBetweenAndCheckInBefore(
             LocalDate startDate,
@@ -107,10 +131,9 @@ public class AttendanceRecordService {
             Instant time) {
         return repository
                 .findAllByWorkDateBetweenAndCheckInBefore(
-                startDate, endDate, time);
+                        startDate, endDate, time);
     }
 
-    // کلیه سوابق ورود بعد از ساعت مشخص در بازه زمانی
     @Transactional(readOnly = true)
     public List<AttendanceRecord> findAllByWorkDateBetweenAndCheckInAfter(
             LocalDate startDate,
@@ -120,7 +143,6 @@ public class AttendanceRecordService {
                 startDate, endDate, time);
     }
 
-    // کلیه سوابق خروج قبل از ساعت مشخص در روز مشخص
     @Transactional(readOnly = true)
     public List<AttendanceRecord> findAllByWorkDateAndCheckOutBefore(
             LocalDate date,
@@ -128,7 +150,6 @@ public class AttendanceRecordService {
         return repository.findAllByWorkDateAndCheckOutBefore(date, time);
     }
 
-    // کلیه سوابق خروج بعد از ساعت مشخص در روز مشخص
     @Transactional(readOnly = true)
     public List<AttendanceRecord> findAllByWorkDateAndCheckOutAfter(
             LocalDate date,
@@ -136,7 +157,6 @@ public class AttendanceRecordService {
         return repository.findAllByWorkDateAndCheckOutAfter(date, time);
     }
 
-    // کلیه سوابق خروج قبل از ساعت مشخص در بازه زمانی
     @Transactional(readOnly = true)
     public List<AttendanceRecord> findAllByWorkDateBetweenAndCheckOutBefore(
             LocalDate startDate,
@@ -145,7 +165,6 @@ public class AttendanceRecordService {
         return repository.findAllByWorkDateBetweenAndCheckOutBefore(startDate, endDate, time);
     }
 
-    // کلیه سوابق خروج بعد از ساعت مشخص در بازه زمانی
     @Transactional(readOnly = true)
     public List<AttendanceRecord> findAllByWorkDateBetweenAndCheckOutAfter(
             LocalDate startDate,
@@ -154,9 +173,10 @@ public class AttendanceRecordService {
         return repository.findAllByWorkDateBetweenAndCheckOutAfter(startDate, endDate, time);
     }
 
-    // ====================== جست‌وجو بر اساس کارمند ======================
+    // endregion
 
-    // کلیه سوابق تردد یک کارمند روز مشخص
+    // region جست‌وجو بر اساس کارمند
+
     @Transactional(readOnly = true)
     public List<AttendanceRecord> findAllByEmployeeIdAndWorkDate(
             UUID employeeId,
@@ -164,7 +184,6 @@ public class AttendanceRecordService {
         return repository.findAllByEmployeeIdAndWorkDate(employeeId, date);
     }
 
-    // کلیه سوابق تردد یک کارمند بازه زمانی هدف
     @Transactional(readOnly = true)
     public List<AttendanceRecord> findAllByEmployeeIdAndWorkDateBetween(
             UUID employeeId,
@@ -173,13 +192,11 @@ public class AttendanceRecordService {
         return repository.findAllByEmployeeIdAndWorkDateBetween(employeeId, startDate, endDate);
     }
 
-    // دریافت سوابق تردد یک کارمند به ترتیب تاریخ
     @Transactional(readOnly = true)
     public List<AttendanceRecord> findAllByEmployeeIdOrderByWorkDateDesc(UUID employeeId) {
         return repository.findAllByEmployeeIdOrderByWorkDateDesc(employeeId);
     }
 
-    // بررسی وجود سابقه تردد یک کارمند در روز مشخص
     @Transactional(readOnly = true)
     public boolean existsByEmployeeIdAndWorkDate(
             UUID employeeId,
@@ -187,9 +204,10 @@ public class AttendanceRecordService {
         return repository.existsByEmployeeIdAndWorkDate(employeeId, date);
     }
 
-    // ====================== جست‌وجوی زمان ورود و خروج کارمند ======================
+    // endregion
 
-    // کلیه سوابق ورود یک کارمند قبل از ساعت مشخص در روز مشخص
+    // region جست‌وجوی زمان ورود و خروج یک کارمند
+
     @Transactional(readOnly = true)
     public List<AttendanceRecord> findAllByEmployeeIdAndWorkDateAndCheckInBefore(
             UUID employeeId,
@@ -197,10 +215,9 @@ public class AttendanceRecordService {
             Instant time) {
         return repository
                 .findAllByEmployeeIdAndWorkDateAndCheckInBefore(
-                employeeId, date, time);
+                        employeeId, date, time);
     }
 
-    // کلیه سوابق ورود یک کارمند بعد از ساعت مشخص در روز مشخص
     @Transactional(readOnly = true)
     public List<AttendanceRecord> findAllByEmployeeIdAndWorkDateAndCheckInAfter(
             UUID employeeId,
@@ -208,10 +225,9 @@ public class AttendanceRecordService {
             Instant time) {
         return repository
                 .findAllByEmployeeIdAndWorkDateAndCheckInAfter(
-                employeeId, date, time);
+                        employeeId, date, time);
     }
 
-    // کلیه سوابق ورود یک کارمند قبل از ساعت مشخص در بازه زمانی
     @Transactional(readOnly = true)
     public List<AttendanceRecord> findAllByEmployeeIdAndWorkDateBetweenAndCheckInBefore(
             UUID employeeId,
@@ -220,10 +236,9 @@ public class AttendanceRecordService {
             Instant time) {
         return repository
                 .findAllByEmployeeIdAndWorkDateBetweenAndCheckInBefore(
-                employeeId, startDate, endDate, time);
+                        employeeId, startDate, endDate, time);
     }
 
-    // کلیه سوابق ورود یک کارمند بعد از ساعت مشخص در بازه زمانی
     @Transactional(readOnly = true)
     public List<AttendanceRecord> findAllByEmployeeIdAndWorkDateBetweenAndCheckInAfter(
             UUID employeeId,
@@ -232,10 +247,9 @@ public class AttendanceRecordService {
             Instant time) {
         return repository
                 .findAllByEmployeeIdAndWorkDateBetweenAndCheckInAfter(
-                employeeId, startDate, endDate, time);
+                        employeeId, startDate, endDate, time);
     }
 
-    // کلیه سوابق خروج یک کارمند قبل از ساعت مشخص در روز مشخص
     @Transactional(readOnly = true)
     public List<AttendanceRecord> findAllByEmployeeIdAndWorkDateAndCheckOutBefore(
             UUID employeeId,
@@ -244,7 +258,6 @@ public class AttendanceRecordService {
         return repository.findAllByEmployeeIdAndWorkDateAndCheckOutBefore(employeeId, date, time);
     }
 
-    // کلیه سوابق خروج یک کارمند بعد از ساعت مشخص در روز مشخص
     @Transactional(readOnly = true)
     public List<AttendanceRecord> findAllByEmployeeIdAndWorkDateAndCheckOutAfter(
             UUID employeeId,
@@ -253,7 +266,6 @@ public class AttendanceRecordService {
         return repository.findAllByEmployeeIdAndWorkDateAndCheckOutAfter(employeeId, date, time);
     }
 
-    // کلیه سوابق خروج یک کارمند قبل از ساعت مشخص در بازه زمانی
     @Transactional(readOnly = true)
     public List<AttendanceRecord> findAllByEmployeeIdAndWorkDateBetweenAndCheckOutBefore(
             UUID employeeId,
@@ -262,10 +274,9 @@ public class AttendanceRecordService {
             Instant time) {
         return repository
                 .findAllByEmployeeIdAndWorkDateBetweenAndCheckOutBefore(
-                employeeId, startDate, endDate, time);
+                        employeeId, startDate, endDate, time);
     }
 
-    // کلیه سوابق خروج یک کارمند بعد از ساعت مشخص در بازه زمانی
     @Transactional(readOnly = true)
     public List<AttendanceRecord> findAllByEmployeeIdAndWorkDateBetweenAndCheckOutAfter(
             UUID employeeId,
@@ -277,15 +288,15 @@ public class AttendanceRecordService {
                         employeeId, startDate, endDate, time);
     }
 
-    // ====================== جست‌وجو بر اساس وضعیت حضور و غیاب ======================
+    // endregion
 
-    // دریافت سوابق تردد بر اساس وضعیت حضور و غیاب کارکنان
+    // region جست‌وجو بر اساس وضعیت حضور و غیاب
+
     @Transactional(readOnly = true)
     public List<AttendanceRecord> findAllByStatus(AttendanceStatus status) {
         return repository.findAllByStatus(status);
     }
 
-    // دریافت سوابق تردد بر اساس وضعیت حضور و غیاب یک کارمند
     @Transactional(readOnly = true)
     public List<AttendanceRecord> findAllByEmployeeIdAndStatus(
             UUID employeeId,
@@ -293,7 +304,6 @@ public class AttendanceRecordService {
         return repository.findAllByEmployeeIdAndStatus(employeeId, status);
     }
 
-    // دریافت سوابق تردد بر اساس وضعیت و تاریخ مشخص
     @Transactional(readOnly = true)
     public List<AttendanceRecord> findAllByStatusAndWorkDate(
             AttendanceStatus status,
@@ -301,7 +311,6 @@ public class AttendanceRecordService {
         return repository.findAllByStatusAndWorkDate(status, date);
     }
 
-    // دریافت سوابق تردد بر اساس وضعیت در بازه زمانی مشخص
     @Transactional(readOnly = true)
     public List<AttendanceRecord> findAllByStatusAndWorkDateBetween(
             AttendanceStatus status,
@@ -310,21 +319,20 @@ public class AttendanceRecordService {
         return repository.findAllByStatusAndWorkDateBetween(status, startDate, endDate);
     }
 
-    // ====================== جست‌وجو بر اساس تخصیص شیفت ======================
+    // endregion
 
-    // دریافت سوابق تردد بدون تخصیص شیفت
+    // region جست‌وجو بر اساس تخصیص شیفت
+
     @Transactional(readOnly = true)
     public List<AttendanceRecord> findAllByShiftAssignmentIsNull() {
         return repository.findAllByShiftAssignmentIsNull();
     }
 
-    // دریافت سوابق تردد یک تخصیص شیفت مشخص
     @Transactional(readOnly = true)
     public List<AttendanceRecord> findAllByShiftAssignmentId(UUID shiftAssignmentId) {
         return repository.findAllByShiftAssignmentId(shiftAssignmentId);
     }
 
-    // دریافت سوابق تردد یک کارمند با تخصیص شیفت مشخص
     @Transactional(readOnly = true)
     public List<AttendanceRecord> findAllByEmployeeIdAndShiftAssignmentId(
             UUID employeeId,
@@ -332,21 +340,20 @@ public class AttendanceRecordService {
         return repository.findAllByEmployeeIdAndShiftAssignmentId(employeeId, shiftAssignmentId);
     }
 
-    // دریافت سوابق تردد یک کارمند بدون تخصیص شیفت
     @Transactional(readOnly = true)
     public List<AttendanceRecord> findAllByEmployeeIdAndShiftAssignmentIsNull(UUID employeeId) {
         return repository.findAllByEmployeeIdAndShiftAssignmentIsNull(employeeId);
     }
 
-    // ====================== جست‌وجو بر اساس تأخیر و اضافه‌کاری ======================
+    // endregion
 
-    // دریافت سوابق تردد دارای تأخیر
+    // region جست‌وجو بر اساس تأخیر و اضافه‌کاری
+
     @Transactional(readOnly = true)
     public List<AttendanceRecord> findAllByLateMinutesGreaterThan(Integer minutes) {
         return repository.findAllByLateMinutesGreaterThan(minutes);
     }
 
-    // دریافت سوابق تردد دارای تأخیر در بازه زمانی مشخص
     @Transactional(readOnly = true)
     public List<AttendanceRecord> findAllByWorkDateBetweenAndLateMinutesGreaterThan(
             LocalDate startDate,
@@ -355,7 +362,6 @@ public class AttendanceRecordService {
         return repository.findAllByWorkDateBetweenAndLateMinutesGreaterThan(startDate, endDate, minutes);
     }
 
-    // دریافت سوابق تردد دارای تأخیر یک کارمند
     @Transactional(readOnly = true)
     public List<AttendanceRecord> findAllByEmployeeIdAndLateMinutesGreaterThan(
             UUID employeeId,
@@ -363,13 +369,11 @@ public class AttendanceRecordService {
         return repository.findAllByEmployeeIdAndLateMinutesGreaterThan(employeeId, minutes);
     }
 
-    // دریافت سوابق تردد دارای اضافه‌کاری
     @Transactional(readOnly = true)
     public List<AttendanceRecord> findAllByOvertimeMinutesGreaterThan(Integer minutes) {
         return repository.findAllByOvertimeMinutesGreaterThan(minutes);
     }
 
-    // دریافت سوابق تردد دارای اضافه‌کاری در بازه زمانی مشخص
     @Transactional(readOnly = true)
     public List<AttendanceRecord> findAllByWorkDateBetweenAndOvertimeMinutesGreaterThan(
             LocalDate startDate,
@@ -378,7 +382,6 @@ public class AttendanceRecordService {
         return repository.findAllByWorkDateBetweenAndOvertimeMinutesGreaterThan(startDate, endDate, minutes);
     }
 
-    // دریافت سوابق تردد دارای اضافه‌کاری یک کارمند
     @Transactional(readOnly = true)
     public List<AttendanceRecord> findAllByEmployeeIdAndOvertimeMinutesGreaterThan(
             UUID employeeId,
@@ -386,15 +389,15 @@ public class AttendanceRecordService {
         return repository.findAllByEmployeeIdAndOvertimeMinutesGreaterThan(employeeId, minutes);
     }
 
-    // ====================== شناسایی سوابق تردد ناقص ======================
+    // endregion
 
-    // دریافت سوابق تردد فاقد زمان ورود
+    // region شناسایی سوابق تردد ناقص
+
     @Transactional(readOnly = true)
     public List<AttendanceRecord> findAllByCheckInIsNull() {
         return repository.findAllByCheckInIsNull();
     }
 
-    // دریافت سوابق تردد فاقد زمان ورود در بازه زمانی مشخص
     @Transactional(readOnly = true)
     public List<AttendanceRecord> findAllByWorkDateBetweenAndCheckInIsNull(
             LocalDate startDate,
@@ -402,13 +405,11 @@ public class AttendanceRecordService {
         return repository.findAllByWorkDateBetweenAndCheckInIsNull(startDate, endDate);
     }
 
-    // دریافت سوابق تردد فاقد زمان خروج
     @Transactional(readOnly = true)
     public List<AttendanceRecord> findAllByCheckOutIsNull() {
         return repository.findAllByCheckOutIsNull();
     }
 
-    // دریافت سوابق تردد فاقد زمان خروج در بازه زمانی مشخص
     @Transactional(readOnly = true)
     public List<AttendanceRecord> findAllByWorkDateBetweenAndCheckOutIsNull(
             LocalDate startDate,
@@ -416,4 +417,5 @@ public class AttendanceRecordService {
         return repository.findAllByWorkDateBetweenAndCheckOutIsNull(startDate, endDate);
     }
 
+    // endregion
 }

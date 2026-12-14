@@ -1,8 +1,11 @@
 package com.mftplus.hr.attendances.service;
 
 import com.mftplus.hr.attendances.exception.HolidayNotFoundException;
+import com.mftplus.hr.attendances.model.AttendanceRecord;
 import com.mftplus.hr.attendances.model.Holiday;
+import com.mftplus.hr.attendances.repository.AttendanceRecordRepository;
 import com.mftplus.hr.attendances.repository.HolidayRepository;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -11,45 +14,64 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * این کلاس عملیات مدیریتی مربوط به روزهای تعطیل را انجام می‌دهد.
- * شامل ثبت، ویرایش، حذف و بازیابی تاریخ و عنوان روزهای تعطیل است.
- * Note: @Transactional(readOnly = true) -->
- *  برای متدهایی که فقط اطلاعات رو از دیتابیس می‌خونن و هیچ تغییری در داده‌ها ایجاد نمی‌کنن
+ * سرویس مدیریت روزهای تعطیل ({@link Holiday}).
+ *
+ * <p>این کلاس عملیات مدیریتی مربوط به روزهای تعطیل را انجام
+ * می‌دهد. این کلاس بدون حالت (stateless) است و عملیات
+ * دیتابیس را به {@link HolidayRepository} می‌سپارد.
+ *
+ * <p>مدیریت تراکنش:
+ * <ul>
+ *   <li>همه متدها به‌صورت پیش‌فرض تراکنشی هستند ({@code @Transactional} روی کلاس).</li>
+ *   <li>متدهایی که فقط می‌خوانند و داده‌ای تغییر نمی‌دهند با
+ *       {@code @Transactional(readOnly = true)} علامت‌گذاری شده‌اند.</li>
+ * </ul>
+ *
+ * @author siyavash-afeilyzadeh
+ * @since 1.0.0
+ * @see HolidayRepository
+ * @see Holiday
  */
 @Service
 @Transactional
 public class HolidayService {
 
-    // ====================== فیلدهای داخلی ======================
+    // region زیرساخت
 
-    // مخزن دسترسی و مدیریت اطلاعات روزهای تعطیل
     private final HolidayRepository repository;
 
-    // ====================== سازنده کلاس ======================
-
-    // مقداردهی مخزن اطلاعات روزهای تعطیل
     public HolidayService(HolidayRepository repository) {
         this.repository = repository;
     }
 
-    // ====================== عملیات CRUD ======================
+    // endregion
 
-    // ثبت اطلاعات روزهای تعطیل
+    // region عملیات CRUD
+
     public void save(Holiday holiday) {
         repository.save(holiday);
     }
 
-    // ویرایش اطلاعات روزهای تعطیل
+    public List<Holiday> saveAll(Iterable<Holiday> holidays) {
+        return repository.saveAll(holidays);
+    }
+
     public void update(Holiday holiday) {
         repository.save(holiday);
     }
 
-    // حذف روزهای تعطیل بر اساس شناسه
+    public List<Holiday> updateAll(Iterable<Holiday> holidays) {
+        return repository.saveAll(holidays);
+    }
+
     public void delete(UUID id) {
         repository.deleteById(id);
     }
 
-    // جست‌وجوی روز تعطیل بر اساس شناسه
+    public void deleteAllById(Iterable<UUID> ids) {
+        repository.deleteAllById(ids);
+    }
+
     @Transactional(readOnly = true)
     public Holiday findById(UUID id) {
         return repository.findById(id).orElseThrow(
@@ -57,21 +79,25 @@ public class HolidayService {
         );
     }
 
-    // جست‌وجوی کل روزهای تعطیل
     @Transactional(readOnly = true)
     public List<Holiday> findAll() {
         return repository.findAll();
     }
 
-    // ====================== جست‌وجو بر اساس تاریخ ======================
+    @Transactional(readOnly = true)
+    public List<Holiday> findAllAndPaging(int page, int size) {
+        return repository.findAll(PageRequest.of(page, size)).getContent();
+    }
 
-    // بررسی وجود تعطیلی در روز مورد نظر
+    // endregion
+
+    // region جست‌وجو بر اساس تاریخ
+
     @Transactional(readOnly = true)
     public boolean existsByDate(LocalDate date) {
         return repository.existsByDate(date);
     }
 
-    // بررسی وجود تعطیلی در بازه زمانی مشخص
     @Transactional(readOnly = true)
     public boolean existsByDateBetween(
             LocalDate startDate,
@@ -79,13 +105,11 @@ public class HolidayService {
         return repository.existsByDateBetween(startDate, endDate);
     }
 
-    // دریافت تعطیلات یک روز
     @Transactional(readOnly = true)
     public List<Holiday> findAllByDate(LocalDate date) {
         return repository.findAllByDate(date);
     }
 
-    // دریافت تعطیلات یک بازه زمانی
     @Transactional(readOnly = true)
     public List<Holiday> findAllByDateBetween(
             LocalDate startDate,
@@ -93,13 +117,11 @@ public class HolidayService {
         return repository.findAllByDateBetween(startDate, endDate);
     }
 
-    // دریافت تعطیلات بر اساس ترتیب تاریخ
     @Transactional(readOnly = true)
     public List<Holiday> findAllByOrderByDateAsc() {
         return repository.findAllByOrderByDateAsc();
     }
 
-    // دریافت تعطیلات یک بازه زمانی بر اساس ترتیب تاریخ
     @Transactional(readOnly = true)
     public List<Holiday> findAllByDateBetweenOrderByDateAsc(
             LocalDate startDate,
@@ -107,36 +129,34 @@ public class HolidayService {
         return repository.findAllByDateBetweenOrderByDateAsc(startDate, endDate);
     }
 
-    // ====================== جست‌وجو بر اساس عنوان ======================
+    // endregion
 
-    // بررسی وجود تعطیلی با عنوان مشخص
+    // region جست‌وجو بر اساس عنوان
+
     @Transactional(readOnly = true)
     public boolean existsByTitleIgnoreCase(String title) {
         return repository.existsByTitleIgnoreCase(title);
     }
 
-    // جست‌وجوی تعطیلات بر اساس عنوان دقیق
     @Transactional(readOnly = true)
     public List<Holiday> findAllByTitle(String title) {
         return repository.findAllByTitle(title);
     }
 
-    // جست‌وجوی تعطیلات بر اساس عنوان بدون حساسیت به حروف بزرگ و کوچک
     @Transactional(readOnly = true)
     public List<Holiday> findAllByTitleIgnoreCase(String title) {
         return repository.findAllByTitleIgnoreCase(title);
     }
 
-    // جست‌وجوی تعطیلات بر اساس بخشی از عنوان
     @Transactional(readOnly = true)
     public List<Holiday> findAllByTitleContaining(String title) {
         return repository.findAllByTitleContaining(title);
     }
 
-    // جست‌وجوی تعطیلات بر اساس بخشی از عنوان بدون حساسیت به حروف بزرگ و کوچک
     @Transactional(readOnly = true)
     public List<Holiday> findAllByTitleContainingIgnoreCase(String title) {
         return repository.findAllByTitleContainingIgnoreCase(title);
     }
 
+    // endregion
 }
