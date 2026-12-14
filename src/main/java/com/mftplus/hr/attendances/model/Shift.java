@@ -16,9 +16,19 @@ import java.util.List;
 
 /**
  * این کلاس الگوهای زمانی شیفت کاری سازمان را تعریف و نگهداری می‌کند.
- * شامل نام شیفت، ساعت شروع و پایان، مدت زمان استراحت، مهلت مجاز تأخیر و وضعیت فعالیت آن است.
- * از کلاس BaseEntity برای دریافت ویژگی‌های مشترک موجودیت‌ها ارث‌بری می‌کند.
+ *
+ * <p> شامل نام شیفت، ساعت شروع و پایان، مدت زمان استراحت، مهلت مجاز
+ * تأخیر و وضعیت فعالیت آن است.
+ * <p>
+ * شناسه به یک کارمند اشاره دارد و دقیقاً به یک {@link ShiftAssignment} وابسته است.
+ *
+ * <p>ویژگی‌های مشترک موجودیت‌ها را از {@link BaseEntity} به ارث می‌برد.
+ *
+ * @author siyavash-afeilyzadeh
+ * @see ShiftAssignment
+ * @since 1.0.0
  */
+
 @Entity
 @Table(name = "shifts")
 
@@ -29,30 +39,42 @@ import java.util.List;
 @SuperBuilder
 public class Shift extends BaseEntity {
 
-    // ====================== فیلدهای داخلی ======================
-
-    // عنوان شیفت
+    /**
+     * عنوان شیفت درج میگردد
+     */
     @Column(nullable = false, length = 50)
     private String name;
 
-    // زمان آغاز شیفت کاری
+    /**
+     * زمان آغاز شیفت درج میگردد
+     */
     private LocalDate startTime;
 
-    // زمان پایان شیفت کاری
+    /**
+     * زمان پایان شیفت درج میگردد
+     */
     private LocalDate endTime;
 
-    // 	مدت زمان استراحت (دقیقه)
+    /**
+     * مدت زمان استراحت مجاز در شیفت (به دقیقه)
+     */
     private Integer breakMinutes;
 
-    // مهلت مجاز تأخیر (دقیقه)
+    /**
+     * مدت زمان تأخیر در شیفت (به دقیقه)
+     */
     private Integer graceMinutes;
 
-    // 	وضعیت فعال بودن شیفت
+    /**
+     * وضعیت فعال بودن این شیفت
+     */
     private Boolean isActive;
 
-    // ====================== فیلدهای ارجاعی ======================
-
-    // 	تخصیص شیفت
+    /**
+     * <p>این شیغت میتواند به لیستی از کارمندان تخصیص یابد
+     * <p> نحوه مدیریت آن به کلاس {@link ShiftAssignment} سپرده شده.
+     * <p>مالک رابطه {@link ShiftAssignment} است.
+     */
     @OneToMany(mappedBy = "shift")
     private List<ShiftAssignment> assignments;
 }

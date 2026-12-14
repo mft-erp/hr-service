@@ -14,13 +14,21 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 /**
- * این کلاس اطلاعات مربوط به عملکرد واقعی حضور و غیاب کارکنان را ثبت و نگهداری می‌کند.
- * شامل زمان ورود و خروج، مجموع دقایق کارکرد، تأخیر، اضافه‌کاری و وضعیت حضور و غیاب است.
- * از طریق ارتباط با موجودیت‌های Employee و ShiftAssignment به اطلاعات کارمند و تخصیص شیفت مرتبط می‌شود.
- * از کلاس BaseEntity برای دریافت ویژگی‌های مشترک موجودیت‌ها ارث‌بری می‌کند.
+ * رکورد عملکرد واقعی حضور و غیاب یک کارمند در یک روز کاری.
+ *
+ * <p>زمان ورود و خروج، مجموع دقایق کارکرد، تأخیر و اضافه‌کاری و وضعیت
+ * حضور و غیاب ({@link AttendanceStatus}) را نگهداری می‌کند. هر رکورد با
+ * شناسه به یک کارمند اشاره دارد و دقیقاً به یک {@link ShiftAssignment} وابسته است.
+ *
+ * <p>ویژگی‌های مشترک موجودیت‌ها را از {@link BaseEntity} به ارث می‌برد.
+ *
+ * @author siyavash-afeilyzadeh
+ * @see ShiftAssignment
+ * @see AttendanceStatus
+ * @since 1.0.0
  */
 @Entity
-@Table(name = "attendence_records")
+@Table(name = "attendance_record")
 
 @NoArgsConstructor
 @AllArgsConstructor
@@ -29,44 +37,58 @@ import java.util.UUID;
 @SuperBuilder
 public class AttendanceRecord extends BaseEntity {
 
-    // ====================== فیلدهای داخلی ======================
-
-    // تاریخ کارکرد
+    /**
+     * تاریخ روز کاری که این رکورد به آن مربوط است.
+     */
     @Column(nullable = false)
     private LocalDate workDate;
 
-    // زمان ورود
+    /**
+     * زمان ورود کارمند؛ اگر ورودی ثبت نشده باشد {@code null} است.
+     */
     @Column
     private Instant checkIn;
 
-    // زمان خروج
+    /**
+     * زمان خروج کارمند؛ اگر خروجی ثبت نشده باشد {@code null} است.
+     */
     @Column
     private Instant checkOut;
 
-    // مجموع دقایق کارکرد
+    /**
+     * مجموع دقایق کارکرد در این روز.
+     */
     @Column(nullable = false)
     private Integer workedMinutes;
 
-    // مجموع دقایق تأخیر
+    /**
+     * مجموع دقایق تأخیر در این روز.
+     */
     @Column(nullable = false)
     private Integer lateMinutes;
 
-    // مجموع دقایق اضافه‌کاری
+    /**
+     * مجموع دقایق اضافه‌کاری در این روز.
+     */
     @Column(nullable = false)
     private Integer overtimeMinutes;
 
-    // ====================== فیلدهای ارجاعی ======================
-
-    // وضعیت حضور و غیاب کارکنان
+    /**
+     * وضعیت حضور و غیاب کارمند در این روز.
+     */
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 15)
     private AttendanceStatus status;
 
-    // کارمند
+    /**
+     * شناسه کارمند (شناسه ساده است، نه رابطه JPA).
+     */
     @Column(name = "employee_id", nullable = false)
     private UUID employeeId;
 
-    // تخصیص شیفت
+    /**
+     * تخصیص شیفتی که این رکورد برای آن ثبت شده است؛ به‌صورت lazy بارگذاری می‌شود.
+     */
     @OneToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "shift_assignment_id", nullable = false)
     private ShiftAssignment shiftAssignment;

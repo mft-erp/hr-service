@@ -1,5 +1,6 @@
 package com.mftplus.hr.attendances.model;
 
+import com.mftplus.hr.attendances.enums.AttendanceStatus;
 import com.mftplus.hr.core.entity.BaseEntity;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -13,9 +14,19 @@ import java.util.UUID;
 
 /**
  * این کلاس مسئول ثبت و مدیریت تخصیص شیفت‌های کاری به کارکنان در تاریخ‌های مشخص است.
- * از طریق ارتباط با موجودیت‌های Employee و Shift، کارمند و الگوی شیفت اختصاص‌یافته به او را مشخص می‌کند.
- * از کلاس BaseEntity برای دریافت ویژگی‌های مشترک موجودیت‌ها ارث‌بری می‌کند.
+ *
+ * <p> مشخصات شیفت کاری هر کارمند در روز کاری مشخص، اطلاعات شیفت تصیص یافته به کارمند
+ * از طریق ارتباط با {@link Shift}، کارمند هدف و حضور و غیاب ({@link AttendanceStatus})
+ * تجمیع می‌گردد.
+ *
+ * <p>ویژگی‌های مشترک موجودیت‌ها را از {@link BaseEntity} به ارث می‌برد.
+ *
+ * @author siyavash-afeilyzadeh
+ * @see Shift
+ * @see AttendanceStatus
+ * @since 1.0.0
  */
+
 @Entity
 @Table(name = "shift_assignments")
 
@@ -26,24 +37,29 @@ import java.util.UUID;
 @SuperBuilder
 public class ShiftAssignment extends BaseEntity {
 
-    // ====================== فیلدهای داخلی ======================
-
-    // روز کاری
+    /**
+     * روز کاری شیفت تخصیص یافته
+     */
     @Column(nullable = false)
     private LocalDate workDate;
 
-    // ====================== فیلدهای ارجاعی ======================
-
-    // شیفت
+    /**
+     * <p> شیفت کاری هدف
+     * <p>مالک رابطه با {@link Shift} است.
+     */
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "shift_id", nullable = false)
     private Shift shift;
 
-    // کارمند
+    /**
+     * کارمند هدف
+     */
     @Column(name = "employee_id", nullable = false)
     private UUID employeeId;
 
-    // حضور و غیاب
+    /**
+     * رکورد عملکرد در روز کاری شیفت
+     */
     @OneToOne(mappedBy = "shiftAssignment")
     private AttendanceRecord attendanceRecord;
 }

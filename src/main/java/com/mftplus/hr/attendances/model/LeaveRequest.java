@@ -14,9 +14,18 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 /**
- * این کلاس اطلاعات درخواست‌های مرخصی کارکنان را مدیریت می‌کند.
- * شامل بازه زمانی مرخصی، نوع درخواست، وضعیت بررسی، شناسه تأییدکننده و علت درخواست است.
- * از کلاس BaseEntity برای دریافت ویژگی‌های مشترک موجودیت‌ها ارث‌بری می‌کند.
+ * درخواست مرخصی یک کارمند.
+ *
+ * <p>بازه زمانی مرخصی، نوع درخواست ({@link LeaveType})، وضعیت بررسی
+ * ({@link LeaveStatus})، شناسه کاربر تأییدکننده و علت درخواست را نگهداری می‌کند.
+ * کارمند و تأییدکننده با شناسه ارجاع داده می‌شوند، نه با رابطه JPA.
+ *
+ * <p>ویژگی‌های مشترک موجودیت‌ها را از {@link BaseEntity} به ارث می‌برد.
+ *
+ * @author siyavash-afeilyzadeh
+ * @see LeaveType
+ * @see LeaveStatus
+ * @since 1.0.0
  */
 @Entity
 @Table(name = "leave_requests")
@@ -28,36 +37,46 @@ import java.util.UUID;
 @SuperBuilder
 public class LeaveRequest extends BaseEntity {
 
-    // ====================== فیلدهای داخلی ======================
-
-    // تاریخ شروع مرخصی
+    /**
+     * تاریخ شروع مرخصی.
+     */
     @Column(nullable = false)
     private LocalDate startDate;
 
-    // تاریخ پایان مرخصی
+    /**
+     * تاریخ پایان مرخصی.
+     */
     @Column(nullable = false)
     private LocalDate endDate;
 
-    // علت درخواست
+    /**
+     * علت درخواست مرخصی؛ حداکثر ۱۰۰ کاراکتر.
+     */
     @Column(nullable = false, length = 100)
     private String reason;
 
-    // ====================== فیلدهای ارجاعی ======================
-
-    // کارمند
+    /**
+     * شناسه کارمند درخواست‌دهنده (شناسه ساده است، نه رابطه JPA).
+     */
     @Column(name = "employee_id", nullable = false)
     private UUID employeeId;
 
-    // تایید کننده مرخصی
+    /**
+     * شناسه کاربری که مرخصی را تأیید کرده است (شناسه ساده است، نه رابطه JPA).
+     */
     @Column(name = "user_id", nullable = false)
     private UUID approvedByUserId;
 
-    // نوع مرخصی
+    /**
+     * نوع مرخصی.
+     */
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 15)
     private LeaveType type;
 
-    // وضعیت مرخصی
+    /**
+     * وضعیت بررسی درخواست مرخصی.
+     */
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 12)
     private LeaveStatus status;
