@@ -206,7 +206,7 @@ public interface AttendanceRecordRepository extends JpaRepository<AttendanceReco
             UUID employeeId,
             Integer minutes);
 
-    // ====================== شناسایی سوابق تردد ناقص ======================
+    // region شناسایی سوابق تردد ناقص
 
     List<AttendanceRecord> findAllByCheckInIsNull();
 
