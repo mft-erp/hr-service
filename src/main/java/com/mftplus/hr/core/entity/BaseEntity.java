@@ -51,6 +51,13 @@ public class BaseEntity implements Serializable {
     private Instant deletedAt;
 
     /**
+     * مشخص می‌کند رکورد فعال است یا خیر.
+     */
+    @Builder.Default
+    @Column(nullable = false)
+    private boolean active = true;
+
+    /**
      * مشخص می‌کند رکورد به‌صورت نرم حذف شده است یا خیر.
      */
     @Builder.Default
