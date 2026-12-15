@@ -108,17 +108,17 @@ public class ShiftService {
 
     @Transactional(readOnly = true)
     public List<Shift> findAllByIsActiveTrue(){
-        return repository.findAllByIsActiveTrue();
+        return repository.findAllByActiveTrue();
     };
 
     @Transactional(readOnly = true)
     public List<Shift> findAllByIsActiveFalse() {
-        return repository.findAllByIsActiveFalse();
+        return repository.findAllByActiveFalse();
     };
 
     @Transactional(readOnly = true)
     public boolean existsByNameAndIsActiveTrue(String name) {
-        return repository.existsByNameAndIsActiveTrue(name);
+        return repository.existsByNameAndActiveTrue(name);
     };
 
     // endregion

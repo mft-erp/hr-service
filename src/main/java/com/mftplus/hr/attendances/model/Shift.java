@@ -68,7 +68,7 @@ public class Shift extends BaseEntity {
     /**
      * وضعیت فعال بودن این شیفت
      */
-    private Boolean isActive;
+    private Boolean active;
 
     /**
      * <p>این شیغت میتواند به لیستی از کارمندان تخصیص یابد

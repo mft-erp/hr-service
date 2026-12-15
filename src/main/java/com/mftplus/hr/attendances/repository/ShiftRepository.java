@@ -1,6 +1,5 @@
 package com.mftplus.hr.attendances.repository;
 
-import com.mftplus.hr.attendances.model.Holiday;
 import com.mftplus.hr.attendances.model.Shift;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
@@ -35,11 +34,11 @@ public interface ShiftRepository extends JpaRepository<Shift, UUID> {
 
     // region جست‌وجو بر اساس وضعیت
 
-    List<Shift> findAllByIsActiveTrue();
+    List<Shift> findAllByActiveTrue();
 
-    List<Shift> findAllByIsActiveFalse();
+    List<Shift> findAllByActiveFalse();
 
-    boolean existsByNameAndIsActiveTrue(String name);
+    boolean existsByNameAndActiveTrue(String name);
 
     // endregion
 
