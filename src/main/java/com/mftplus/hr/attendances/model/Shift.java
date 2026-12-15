@@ -12,6 +12,7 @@ import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 
 /**
@@ -48,12 +49,12 @@ public class Shift extends BaseEntity {
     /**
      * زمان آغاز شیفت درج میگردد
      */
-    private LocalDate startTime;
+    private LocalTime startTime;
 
     /**
      * زمان پایان شیفت درج میگردد
      */
-    private LocalDate endTime;
+    private LocalTime endTime;
 
     /**
      * مدت زمان استراحت مجاز در شیفت (به دقیقه)
