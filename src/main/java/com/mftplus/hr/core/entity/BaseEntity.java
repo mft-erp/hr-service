@@ -24,7 +24,7 @@ import java.util.UUID;
 @Setter
 @ToString
 @SuperBuilder
-public class BaseEntity implements Serializable {
+public abstract class BaseEntity implements Serializable {
     /**
      * شناسهٔ یکتای موجودیت که هنگام ایجاد تولید می‌شود.
      */
