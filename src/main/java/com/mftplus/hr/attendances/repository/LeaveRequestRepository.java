@@ -126,5 +126,7 @@ public interface LeaveRequestRepository extends JpaRepository<LeaveRequest, UUID
 
     List<LeaveRequest> findAllByOrderByStartDateDesc();
 
+    List<LeaveRequest> id(UUID id);
+
     // endregion
 }
