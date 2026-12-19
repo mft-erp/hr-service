@@ -1,4 +1,4 @@
-package com.mftplus.hr.attendances.dto;
+package com.mftplus.hr.core.dto;
 
 import org.springframework.data.domain.Page;
 
