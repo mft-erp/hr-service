@@ -1,11 +1,16 @@
 package com.mftplus.hr.attendances.service;
 
+import com.mftplus.hr.attendances.dto.Holiday.HolidayPatchRequest;
+import com.mftplus.hr.attendances.dto.Holiday.HolidayRequest;
+import com.mftplus.hr.attendances.dto.Holiday.HolidayResponse;
 import com.mftplus.hr.attendances.exception.HolidayNotFoundException;
-import com.mftplus.hr.attendances.model.AttendanceRecord;
 import com.mftplus.hr.attendances.model.Holiday;
-import com.mftplus.hr.attendances.repository.AttendanceRecordRepository;
 import com.mftplus.hr.attendances.repository.HolidayRepository;
+import com.mftplus.hr.core.dto.PageResponse;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -48,20 +53,52 @@ public class HolidayService {
 
     // region عملیات CRUD
 
-    public void save(Holiday holiday) {
-        repository.save(holiday);
+    public HolidayResponse create(HolidayRequest request) {
+
+        Holiday holiday = new Holiday(
+                request.date(),
+                request.title()
+        );
+
+        return HolidayResponse.from(
+                repository.saveAndFlush(holiday)
+        );
     }
 
     public List<Holiday> saveAll(Iterable<Holiday> holidays) {
         return repository.saveAll(holidays);
     }
 
-    public void update(Holiday holiday) {
-        repository.save(holiday);
+    public HolidayResponse update(UUID id, HolidayRequest request) {
+
+        Holiday holiday = getHoliday(id);
+
+        holiday.setDate(request.date());
+        holiday.setTitle(request.title());
+
+        return HolidayResponse.from(
+                repository.saveAndFlush(holiday)
+        );
     }
 
     public List<Holiday> updateAll(Iterable<Holiday> holidays) {
         return repository.saveAll(holidays);
+    }
+
+    public HolidayResponse patch(UUID id, HolidayPatchRequest request) {
+
+        Holiday holiday = getHoliday(id);
+
+        if(request.date() != null) {
+            holiday.setDate(request.date());
+        }
+        if(request.title() != null) {
+            holiday.setTitle(request.title());
+        }
+
+        return HolidayResponse.from(
+                repository.saveAndFlush(holiday)
+        );
     }
 
     public void delete(UUID id) {
@@ -73,20 +110,24 @@ public class HolidayService {
     }
 
     @Transactional(readOnly = true)
-    public Holiday findById(UUID id) {
-        return repository.findById(id).orElseThrow(
-                () -> new HolidayNotFoundException(id)
+    public HolidayResponse findById(UUID id) {
+        return HolidayResponse.from(getHoliday(id));
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<HolidayResponse> findAll(int page, int size) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("id").ascending()
         );
-    }
 
-    @Transactional(readOnly = true)
-    public List<Holiday> findAll() {
-        return repository.findAll();
-    }
+        Page<Holiday> records = repository.findAll(pageable);
 
-    @Transactional(readOnly = true)
-    public List<Holiday> findAllAndPaging(int page, int size) {
-        return repository.findAll(PageRequest.of(page, size)).getContent();
+        return PageResponse.from(
+                records.map(HolidayResponse::from)
+        );
     }
 
     // endregion
@@ -156,6 +197,18 @@ public class HolidayService {
     @Transactional(readOnly = true)
     public List<Holiday> findAllByTitleContainingIgnoreCase(String title) {
         return repository.findAllByTitleContainingIgnoreCase(title);
+    }
+
+    // endregion
+
+    // region PRIVATE HELPER METHODS
+
+    private Holiday getHoliday(UUID id) {
+
+        return repository.findById(id)
+                .orElseThrow(
+                        () -> new HolidayNotFoundException(id)
+                );
     }
 
     // endregion

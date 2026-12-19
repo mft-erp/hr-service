@@ -1,10 +1,20 @@
 package com.mftplus.hr.attendances.service;
 
+import com.mftplus.hr.attendances.dto.AttendanceRecord.AttendanceRecordPatchRequest;
+import com.mftplus.hr.attendances.dto.AttendanceRecord.AttendanceRecordRequest;
+import com.mftplus.hr.attendances.dto.AttendanceRecord.AttendanceRecordResponse;
+import com.mftplus.hr.attendances.exception.ShiftAssignmentNotFoundException;
+import com.mftplus.hr.attendances.model.ShiftAssignment;
+import com.mftplus.hr.attendances.repository.ShiftAssignmentRepository;
+import com.mftplus.hr.core.dto.PageResponse;
 import com.mftplus.hr.attendances.enums.AttendanceStatus;
 import com.mftplus.hr.attendances.exception.AttendanceRecordNotFoundException;
 import com.mftplus.hr.attendances.model.AttendanceRecord;
 import com.mftplus.hr.attendances.repository.AttendanceRecordRepository;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,30 +49,133 @@ public class AttendanceRecordService {
 
     // region زیرساخت
 
-    private AttendanceRecordRepository repository;
+    private final AttendanceRecordRepository repository;
 
-    public AttendanceRecordService(AttendanceRecordRepository repository) {
+    private final ShiftAssignmentRepository shiftAssignmentRepository;
+
+    public AttendanceRecordService(
+            AttendanceRecordRepository repository,
+            ShiftAssignmentRepository shiftAssignmentRepository
+    ) {
         this.repository = repository;
+        this.shiftAssignmentRepository = shiftAssignmentRepository;
     }
 
     // endregion
 
     // region عملیات CRUD
 
-    public void save(AttendanceRecord attendanceRecord) {
-        repository.save(attendanceRecord);
+    public AttendanceRecordResponse create(AttendanceRecordRequest request) {
+
+        ShiftAssignment shiftAssignment = shiftAssignmentRepository
+                .findById(request.shiftAssignmentId())
+                .orElseThrow(() ->
+                        new ShiftAssignmentNotFoundException(request.shiftAssignmentId())
+                );
+
+        if (!shiftAssignment.getEmployeeId().equals(request.employeeId())) {
+            throw new IllegalArgumentException("Shift assignment does not belong to this employee");
+        }
+
+        AttendanceRecord attendanceRecord = new AttendanceRecord(
+                request.workDate(),
+                request.checkIn(),
+                request.checkOut(),
+                request.workedMinutes(),
+                request.lateMinutes(),
+                request.overtimeMinutes(),
+                request.status(),
+                request.employeeId(),
+                shiftAssignment
+        );
+
+        return AttendanceRecordResponse.from(
+                repository.saveAndFlush(attendanceRecord)
+        );
     }
 
     public List<AttendanceRecord> saveAll(Iterable<AttendanceRecord> attendanceRecords) {
         return repository.saveAll(attendanceRecords);
     }
 
-    public void update(AttendanceRecord attendanceRecord) {
-        repository.save(attendanceRecord);
+    public AttendanceRecordResponse update(UUID id, AttendanceRecordRequest request) {
+
+        AttendanceRecord attendanceRecord = getAttendanceRecord(id);
+
+        ShiftAssignment shiftAssignment = shiftAssignmentRepository
+                .findById(request.shiftAssignmentId())
+                .orElseThrow(() ->
+                        new ShiftAssignmentNotFoundException(request.shiftAssignmentId())
+                );
+        if (!shiftAssignment.getEmployeeId().equals(request.employeeId())) {
+            throw new IllegalArgumentException("Shift assignment does not belong to this employee");
+        }
+
+        attendanceRecord.setWorkDate(request.workDate());
+        attendanceRecord.setCheckIn(request.checkIn());
+        attendanceRecord.setCheckOut(request.checkOut());
+        attendanceRecord.setWorkedMinutes(request.workedMinutes());
+        attendanceRecord.setLateMinutes(request.lateMinutes());
+        attendanceRecord.setOvertimeMinutes(request.overtimeMinutes());
+        attendanceRecord.setStatus(request.status());
+        attendanceRecord.setEmployeeId(request.employeeId());
+        attendanceRecord.setShiftAssignment(shiftAssignment);
+
+        return AttendanceRecordResponse.from(
+                repository.saveAndFlush(attendanceRecord)
+        );
     }
 
     public List<AttendanceRecord> updateAll(Iterable<AttendanceRecord> attendanceRecords) {
         return repository.saveAll(attendanceRecords);
+    }
+
+    public AttendanceRecordResponse patch(UUID id, AttendanceRecordPatchRequest request) {
+
+        AttendanceRecord attendanceRecord = getAttendanceRecord(id);
+
+        if(request.workDate() != null) {
+            attendanceRecord.setWorkDate(request.workDate());
+        }
+        if(request.checkIn() != null) {
+            attendanceRecord.setCheckIn(request.checkIn());
+        }
+        if(request.checkOut() != null) {
+            attendanceRecord.setCheckOut(request.checkOut());
+        }
+        if(request.workedMinutes() != null) {
+            attendanceRecord.setWorkedMinutes(request.workedMinutes());
+        }
+        if(request.lateMinutes() != null) {
+            attendanceRecord.setLateMinutes(request.lateMinutes());
+        }
+        if(request.overtimeMinutes() != null) {
+            attendanceRecord.setOvertimeMinutes(request.overtimeMinutes());
+        }
+        if(request.status() != null) {
+            attendanceRecord.setStatus(request.status());
+        }
+        if(request.employeeId() != null) {
+            attendanceRecord.setEmployeeId(request.employeeId());
+        }
+        if(request.shiftAssignmentId() != null) {
+
+            ShiftAssignment shiftAssignment = shiftAssignmentRepository
+                    .findById(request.shiftAssignmentId())
+                    .orElseThrow(() ->
+                            new ShiftAssignmentNotFoundException(request.shiftAssignmentId())
+                    );
+
+            if (!shiftAssignment.getEmployeeId().equals(request.employeeId())) {
+                throw new IllegalArgumentException("Shift assignment does not belong to this employee");
+            }
+
+            attendanceRecord.setShiftAssignment(shiftAssignment);
+        }
+
+        return AttendanceRecordResponse.from(
+                repository.saveAndFlush(attendanceRecord)
+        );
     }
 
     public void delete(UUID id) {
@@ -74,20 +187,24 @@ public class AttendanceRecordService {
     }
 
     @Transactional(readOnly = true)
-    public AttendanceRecord findById(UUID id) {
-        return repository.findById(id).orElseThrow(
-                () -> new AttendanceRecordNotFoundException(id)
+    public AttendanceRecordResponse findById(UUID id) {
+        return AttendanceRecordResponse.from(getAttendanceRecord(id));
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<AttendanceRecordResponse> findAll(int page, int size) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("id").ascending()
         );
-    }
 
-    @Transactional(readOnly = true)
-    public List<AttendanceRecord> findAll() {
-        return repository.findAll();
-    }
+        Page<AttendanceRecord> records = repository.findAll(pageable);
 
-    @Transactional(readOnly = true)
-    public List<AttendanceRecord> findAllAndPaging(int page, int size) {
-        return repository.findAll(PageRequest.of(page, size)).getContent();
+        return PageResponse.from(
+                records.map(AttendanceRecordResponse::from)
+        );
     }
 
     // endregion
@@ -415,6 +532,18 @@ public class AttendanceRecordService {
             LocalDate startDate,
             LocalDate endDate) {
         return repository.findAllByWorkDateBetweenAndCheckOutIsNull(startDate, endDate);
+    }
+
+    // endregion
+
+    // region PRIVATE HELPER METHODS
+
+    private AttendanceRecord getAttendanceRecord(UUID id) {
+
+        return repository.findById(id)
+                .orElseThrow(
+                        () -> new AttendanceRecordNotFoundException(id)
+                );
     }
 
     // endregion

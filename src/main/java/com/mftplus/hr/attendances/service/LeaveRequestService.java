@@ -1,5 +1,8 @@
 package com.mftplus.hr.attendances.service;
 
+import com.mftplus.hr.attendances.dto.LeaveRequest.LeaveRequestPatchRequest;
+import com.mftplus.hr.attendances.dto.LeaveRequest.LeaveRequestRequest;
+import com.mftplus.hr.attendances.dto.LeaveRequest.LeaveRequestResponse;
 import com.mftplus.hr.attendances.enums.LeaveStatus;
 import com.mftplus.hr.attendances.enums.LeaveType;
 import com.mftplus.hr.attendances.exception.LeaveRequestNotFoundException;
@@ -7,7 +10,11 @@ import com.mftplus.hr.attendances.model.Holiday;
 import com.mftplus.hr.attendances.model.LeaveRequest;
 import com.mftplus.hr.attendances.repository.HolidayRepository;
 import com.mftplus.hr.attendances.repository.LeaveRequestRepository;
+import com.mftplus.hr.core.dto.PageResponse;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -50,20 +57,73 @@ public class LeaveRequestService {
 
     // region عملیات CRUD
 
-    public void save(LeaveRequest leaveRequest) {
-        repository.save(leaveRequest);
+    public LeaveRequestResponse create(LeaveRequestRequest request) {
+
+        LeaveRequest leaveRequest = new LeaveRequest(
+                request.startDate(),
+                request.endDate(),
+                request.reason(),
+                request.employeeId(),
+                request.approvedByUserId(),
+                request.type(),
+                request.status()
+        );
+
+        return LeaveRequestResponse.from(
+                repository.saveAndFlush(leaveRequest)
+        );
     }
 
     public List<LeaveRequest> saveAll(Iterable<LeaveRequest> leaveRequests) {
         return repository.saveAll(leaveRequests);
     }
 
-    public void update(LeaveRequest leaveRequest) {
-        repository.save(leaveRequest);
+    public LeaveRequestResponse update(UUID id, LeaveRequestRequest request) {
+
+        LeaveRequest leaveRequest = getLeaveRequest(id);
+
+        leaveRequest.setStartDate(request.startDate());
+        leaveRequest.setEndDate(request.endDate());
+        leaveRequest.setReason(request.reason());
+        leaveRequest.setEmployeeId(request.employeeId());
+        leaveRequest.setType(request.type());
+        leaveRequest.setStatus(request.status());
+
+        return LeaveRequestResponse.from(
+                repository.saveAndFlush(leaveRequest)
+        );
     }
 
     public List<LeaveRequest> updateAll(Iterable<LeaveRequest> leaveRequests) {
         return repository.saveAll(leaveRequests);
+    }
+
+    public LeaveRequestResponse patch(UUID id, LeaveRequestPatchRequest request) {
+
+        LeaveRequest leaveRequest = getLeaveRequest(id);
+
+        if(request.startDate() != null) {
+            leaveRequest.setStartDate(request.startDate());
+        }
+        if(request.endDate() != null) {
+            leaveRequest.setEndDate(request.endDate());
+        }
+        if(request.reason() != null) {
+            leaveRequest.setReason(request.reason());
+        }
+        if(request.employeeId() != null) {
+            leaveRequest.setEmployeeId(request.employeeId());
+        }
+        if(request.type() != null) {
+            leaveRequest.setType(request.type());
+        }
+        if(request.status() != null) {
+            leaveRequest.setStatus(request.status());
+        }
+
+        return LeaveRequestResponse.from(
+                repository.saveAndFlush(leaveRequest)
+        );
     }
 
     public void delete(UUID id) {
@@ -75,20 +135,24 @@ public class LeaveRequestService {
     }
 
     @Transactional(readOnly = true)
-    public LeaveRequest findById(UUID id) {
-        return repository.findById(id).orElseThrow(
-                () -> new LeaveRequestNotFoundException(id)
+    public LeaveRequestResponse findById(UUID id) {
+        return LeaveRequestResponse.from(getLeaveRequest(id));
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<LeaveRequestResponse> findAll(int page, int size) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("id").ascending()
         );
-    }
 
-    @Transactional(readOnly = true)
-    public List<LeaveRequest> findAll() {
-        return repository.findAll();
-    }
+        Page<LeaveRequest> records = repository.findAll(pageable);
 
-    @Transactional(readOnly = true)
-    public List<LeaveRequest> findAllAndPaging(int page, int size) {
-        return repository.findAll(PageRequest.of(page, size)).getContent();
+        return PageResponse.from(
+                records.map(LeaveRequestResponse::from)
+        );
     }
 
     // endregion
@@ -252,6 +316,18 @@ public class LeaveRequestService {
     @Transactional(readOnly = true)
     public List<LeaveRequest> findAllByOrderByStartDateDesc() {
         return repository.findAllByOrderByStartDateDesc();
+    }
+
+    // endregion
+
+    // region PRIVATE HELPER METHODS
+
+    private LeaveRequest getLeaveRequest(UUID id) {
+
+        return repository.findById(id)
+                .orElseThrow(
+                        () -> new LeaveRequestNotFoundException(id)
+                );
     }
 
     // endregion
