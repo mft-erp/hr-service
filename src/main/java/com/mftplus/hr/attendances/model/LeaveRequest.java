@@ -40,19 +40,19 @@ public class LeaveRequest extends BaseEntity {
     /**
      * تاریخ شروع مرخصی.
      */
-    @Column(nullable = false)
+    @Column(name = "start_date", nullable = false)
     private LocalDate startDate;
 
     /**
      * تاریخ پایان مرخصی.
      */
-    @Column(nullable = false)
+    @Column(name = "end_date", nullable = false)
     private LocalDate endDate;
 
     /**
      * علت درخواست مرخصی؛ حداکثر ۱۰۰ کاراکتر.
      */
-    @Column(nullable = false, length = 100)
+    @Column(name = "reason", nullable = false, length = 100)
     private String reason;
 
     /**
@@ -71,13 +71,13 @@ public class LeaveRequest extends BaseEntity {
      * نوع مرخصی، حداکثر 15 کاراکتر
      */
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 15)
+    @Column(name = "type", nullable = false, length = 15)
     private LeaveType type;
 
     /**
      * وضعیت بررسی درخواست مرخصی، حداکثر 12 کاراکتر
      */
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 12)
+    @Column(name = "status", nullable = false, length = 12)
     private LeaveStatus status;
 }

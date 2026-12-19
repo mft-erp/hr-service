@@ -40,44 +40,44 @@ public class AttendanceRecord extends BaseEntity {
     /**
      * تاریخ روز کاری که این رکورد به آن مربوط است.
      */
-    @Column(nullable = false)
+    @Column(name = "work_date", nullable = false)
     private LocalDate workDate;
 
     /**
      * زمان ورود کارمند؛ اگر ورودی ثبت نشده باشد {@code null} است.
      */
-    @Column
+    @Column(name = "check_in")
     private Instant checkIn;
 
     /**
      * زمان خروج کارمند؛ اگر خروجی ثبت نشده باشد {@code null} است.
      */
-    @Column
+    @Column(name = "check_out")
     private Instant checkOut;
 
     /**
      * مجموع دقایق کارکرد در این روز.
      */
-    @Column(nullable = false)
+    @Column(name = "worked_minutes", nullable = false)
     private Integer workedMinutes;
 
     /**
      * مجموع دقایق تأخیر در این روز.
      */
-    @Column(nullable = false)
+    @Column(name = "late_minutes", nullable = false)
     private Integer lateMinutes;
 
     /**
      * مجموع دقایق اضافه‌کاری در این روز.
      */
-    @Column(nullable = false)
+    @Column(name = "overtime_minutes", nullable = false)
     private Integer overtimeMinutes;
 
     /**
      * وضعیت حضور و غیاب کارمند در این روز، حداکثر 15 کاراکتر
      */
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 15)
+    @Column(name = "status", nullable = false, length = 15)
     private AttendanceStatus status;
 
     /**

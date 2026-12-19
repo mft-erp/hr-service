@@ -43,32 +43,37 @@ public class Shift extends BaseEntity {
     /**
      * عنوان شیفت درج میگردد، حداکثر 50 کاراکتر
      */
-    @Column(nullable = false, length = 50)
+    @Column(name = "name", nullable = false, length = 50)
     private String name;
 
     /**
      * زمان آغاز شیفت درج میگردد
      */
+    @Column(name = "start_time")
     private LocalTime startTime;
 
     /**
      * زمان پایان شیفت درج میگردد
      */
+    @Column(name = "end_time")
     private LocalTime endTime;
 
     /**
      * مدت زمان استراحت مجاز در شیفت (به دقیقه)
      */
+    @Column(name = "break_minutes")
     private Integer breakMinutes;
 
     /**
      * مدت زمان تأخیر در شیفت (به دقیقه)
      */
+    @Column(name = "grace_minutes")
     private Integer graceMinutes;
 
     /**
      * وضعیت فعال بودن این شیفت
      */
+    @Column(name = "is_active")
     private Boolean active;
 
     /**

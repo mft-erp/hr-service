@@ -38,12 +38,12 @@ public class Holiday extends BaseEntity {
     /**
      * تاریخ روز تعطیلی که مربوط به این رکورد است
      */
-    @Column(nullable = false)
+    @Column(name = "date", nullable = false)
     private LocalDate date;
 
     /**
      * عنوان روز تعطیلی که مربوط به این رکورد است، حداکثر 100 کاراکتر
      */
-    @Column(nullable = false, length = 100)
+    @Column(name = "title", nullable = false, length = 100)
     private String title;
 }

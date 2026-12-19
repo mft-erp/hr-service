@@ -40,7 +40,7 @@ public class ShiftAssignment extends BaseEntity {
     /**
      * روز کاری شیفت تخصیص یافته
      */
-    @Column(nullable = false)
+    @Column(name = "work_date", nullable = false)
     private LocalDate workDate;
 
     /**
