@@ -1,11 +1,18 @@
 package com.mftplus.hr.attendances.service;
 
+import com.mftplus.hr.attendances.dto.Shift.ShiftPatchRequest;
+import com.mftplus.hr.attendances.dto.Shift.ShiftRequest;
+import com.mftplus.hr.attendances.dto.Shift.ShiftResponse;
 import com.mftplus.hr.attendances.exception.ShiftNotFoundException;
 import com.mftplus.hr.attendances.model.Shift;
 import com.mftplus.hr.attendances.model.ShiftAssignment;
 import com.mftplus.hr.attendances.repository.ShiftAssignmentRepository;
 import com.mftplus.hr.attendances.repository.ShiftRepository;
+import com.mftplus.hr.core.dto.PageResponse;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -47,20 +54,78 @@ public class ShiftService {
 
     // region عملیات CRUD
 
-    public void save(Shift shift){
-        repository.save(shift);
+    public ShiftResponse create(ShiftRequest request) {
+
+        Shift shift = new Shift(
+                request.name(),
+                request.startTime(),
+                request.endTime(),
+                request.breakMinutes(),
+                request.graceMinutes(),
+                request.active(),
+                List.of()
+        );
+
+        return ShiftResponse.from(
+                repository.saveAndFlush(shift)
+        );
     }
 
     public List<Shift> saveAll(Iterable<Shift> shifts) {
         return repository.saveAll(shifts);
     }
 
-    public void update(Shift shift){
-        repository.save(shift);
+    public ShiftResponse update(UUID id, ShiftRequest request) {
+
+        Shift shift = getShift(id);
+
+        shift.setName(request.name());
+        shift.setStartTime(request.startTime());
+        shift.setEndTime(request.endTime());
+        shift.setBreakMinutes(request.breakMinutes());
+        shift.setGraceMinutes(request.graceMinutes());
+        shift.setActive(request.active());
+
+        return ShiftResponse.from(
+                repository.saveAndFlush(shift)
+        );
     }
 
     public List<Shift> updateAll(Iterable<Shift> shifts) {
         return repository.saveAll(shifts);
+    }
+
+    public ShiftResponse patch(UUID id, ShiftPatchRequest request) {
+
+        Shift shift = getShift(id);
+
+        if (request.name() != null) {
+            shift.setName(request.name());
+        }
+
+        if (request.startTime() != null) {
+            shift.setStartTime(request.startTime());
+        }
+
+        if (request.endTime() != null) {
+            shift.setEndTime(request.endTime());
+        }
+
+        if (request.breakMinutes() != null) {
+            shift.setBreakMinutes(request.breakMinutes());
+        }
+
+        if (request.graceMinutes() != null) {
+            shift.setGraceMinutes(request.graceMinutes());
+        }
+
+        if (request.active() != null) {
+            shift.setActive(request.active());
+        }
+
+        return ShiftResponse.from(
+                repository.saveAndFlush(shift)
+        );
     }
 
     public void delete(UUID id){
@@ -68,20 +133,24 @@ public class ShiftService {
     }
 
     @Transactional(readOnly = true)
-    public Shift findById(UUID id) {
-        return repository.findById(id).orElseThrow(
-                () -> new ShiftNotFoundException(id)
+    public ShiftResponse findById(UUID id) {
+        return ShiftResponse.from(getShift(id));
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<ShiftResponse> findAll(int page, int size) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("id").ascending()
         );
-    }
 
-    @Transactional(readOnly = true)
-    public List<Shift> findAll() {
-        return repository.findAll();
-    }
+        Page<Shift> records = repository.findAll(pageable);
 
-    @Transactional(readOnly = true)
-    public List<Shift> findAllAndPaging(int page, int size) {
-        return repository.findAll(PageRequest.of(page, size)).getContent();
+        return PageResponse.from(
+                records.map(ShiftResponse::from)
+        );
     }
 
     // endregion
@@ -133,6 +202,18 @@ public class ShiftService {
     @Transactional(readOnly = true)
     public List<Shift> findAllByAssignmentsIsEmpty() {
         return repository.findAllByAssignmentsIsEmpty();
+    }
+
+    // endregion
+
+    // region PRIVATE HELPER METHODS
+
+    private Shift getShift(UUID id) {
+
+        return repository.findById(id)
+                .orElseThrow(
+                        () -> new ShiftNotFoundException(id)
+                );
     }
 
     // endregion
