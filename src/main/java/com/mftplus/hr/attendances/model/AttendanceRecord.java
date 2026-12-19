@@ -28,7 +28,7 @@ import java.util.UUID;
  * @since 1.0.0
  */
 @Entity
-@Table(name = "attendance_record")
+@Table(name = "attendance_records")
 
 @NoArgsConstructor
 @AllArgsConstructor
