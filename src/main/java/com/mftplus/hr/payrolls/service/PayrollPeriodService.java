@@ -47,7 +47,7 @@ public class PayrollPeriodService {
 //    }
 
     public List<PayrollPeriod> findAll(){
-        return payrollPeriodRepository.findByStatusOrderByStartDateDesc();
+        return payrollPeriodRepository.findAllByOrderByStartDateDesc();
     }
 
     //جست و جوی دوره حقوقی براساس شناسه
