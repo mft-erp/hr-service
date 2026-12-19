@@ -5,6 +5,7 @@ import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -35,11 +36,11 @@ public record ShiftPatchRequest(
         @Schema(example = "Morning Shift")
         String name,
 
-        @Schema(example = "2026-12-14")
-        LocalDate startTime,
+        @Schema(type = "string", example = "08:00:00")
+        LocalTime startTime,
 
-        @Schema(example = "2026-12-14")
-        LocalDate endTime,
+        @Schema(type = "string", example = "16:00:00")
+        LocalTime endTime,
 
         @PositiveOrZero(message = "Break minutes cannot be negative")
         @Schema(example = "60")
