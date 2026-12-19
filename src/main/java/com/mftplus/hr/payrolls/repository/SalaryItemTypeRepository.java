@@ -17,7 +17,7 @@ public interface SalaryItemTypeRepository extends JpaRepository<SalaryItemType, 
     // بررسی وجود نوع قلم حقوقی با کد مشخص (بررسی تکراری بودن کد)
     boolean existsByCode(String code);
 
-    boolean existByCodeAndIdNot(String code, UUID id);
+    boolean existsByCodeAndIdNot(String code, UUID id);
 
     // جست‌وجوی نوع قلم حقوقی بر اساس نام
     List<SalaryItemType> findByNameContainingIgnoreCase(String name);

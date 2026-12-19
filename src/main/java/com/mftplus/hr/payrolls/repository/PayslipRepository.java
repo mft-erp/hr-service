@@ -60,7 +60,10 @@ public interface PayslipRepository extends JpaRepository<Payslip, UUID> {
 
     List<Payslip> findByStatus(PayslipStatus status);
 
-    List<Payslip> id(UUID id);
+    // جست‌وجوی فیش حقوقی بر اساس شناسه
+    Optional<Payslip> findById(UUID id);
 
-    List<Payslip> id();
+//    List<Payslip> id(UUID id);
+//
+//    List<Payslip> id();
 }
