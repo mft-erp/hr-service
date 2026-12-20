@@ -1,5 +1,6 @@
 package com.mftplus.hr.payrolls.repository;
 
+import com.mftplus.hr.payrolls.dto.PayrollPeriodResponse;
 import com.mftplus.hr.payrolls.enums.PayrollStatus;
 import com.mftplus.hr.payrolls.model.PayrollPeriod;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -33,8 +34,9 @@ public interface PayrollPeriodRepository extends JpaRepository<PayrollPeriod, UU
     List<PayrollPeriod> findByStatusOrderByStartDateDesc (PayrollStatus status);
 
     //دریافت لیست تمام دوره های حقوقی براساس زمان و به ترتیب بدون ورودی وضعیت
-    List<PayrollPeriod>  findAllByOrderByStartDateDesc();
+    List<PayrollPeriodResponse> findAllByOrderByStartDateDesc();
 
+    List<PayrollPeriodResponse> findAllByOrderByStartDateDesc(int page, int size);
 
     // بررسی وجود دوره حقوقی با عنوان مشخص
     boolean existsByTitle(String title);
