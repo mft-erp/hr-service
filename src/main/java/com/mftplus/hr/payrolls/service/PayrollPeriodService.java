@@ -1,5 +1,6 @@
 package com.mftplus.hr.payrolls.service;
 
+import com.mftplus.hr.payrolls.dto.PayrollPeriodResponse;
 import com.mftplus.hr.payrolls.exception.PayrollNotFoundException;
 import com.mftplus.hr.payrolls.model.PayrollPeriod;
 import com.mftplus.hr.payrolls.repository.PayrollPeriodRepository;
@@ -46,7 +47,7 @@ public class PayrollPeriodService {
 //        return payrollPeriodRepository.findAll();
 //    }
 
-    public List<PayrollPeriod> findAll(){
+    public List<PayrollPeriodResponse> findAll(){
         return payrollPeriodRepository.findAllByOrderByStartDateDesc();
     }
 
@@ -92,6 +93,7 @@ public class PayrollPeriodService {
     }
 
 
-
-
+    public List<PayrollPeriodResponse> findAll(int page, int size) {
+        return payrollPeriodRepository.findAllByOrderByStartDateDesc(page, size);
+    }
 }
