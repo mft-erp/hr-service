@@ -1,27 +1,37 @@
 spring:
   application:
-    name: identity-service
+    name: hr-service
 
 # ==================== DATABASE (H2) ====================
   datasource:
-    driver-class-name: org.h2.Driver
-    url: jdbc:h2:file:./db/identity_db;DB_CLOSE_ON_EXIT=FALSE;DB_CLOSE_DELAY=-1;MODE=ORACLE
+    url: jdbc:h2:mem:bank;DB_CLOSE_DELAY=-1;LOCK_TIMEOUT=3000
     username: sa
-    password:
-
+    password: ""
+    hikari:
+      pool-name: hr_db
+      minimum-idle: 2
+      maximum-pool-size: 5
+      connection-timeout: 3000
+      validation-timeout: 1000
+      idle-timeout: 60000
+      max-lifetime: 600000
+      keepalive-time: 120000
+      leak-detection-threshold: 10000
   h2:
     console:
       enabled: true
-      path: /h2-console
-      settings:
-        web-allow-others: true
 
 # ==================== JPA ====================
   jpa:
-    database: H2
-    show-sql: true
     hibernate:
       ddl-auto: create-drop
+  #    properties:
+  #      hibernate.session.events.auto: com.example.config.SessionLog
+  #  cache:
+  #    type: caffeine
+  #    cache-names: branches
+  #    caffeine:
+  #      spec: maximumSize=50,expireAfterWrite=5m,recordStats
 
 # ==================== THYMELEAF ====================
   thymeleaf:
@@ -49,22 +59,20 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info,metrics,httpexchanges
-      base-path: /actuator
-  endpoint:
-    health:
-      show-details: when-authorized
-      status:
-        http-mapping:
-          down: 503
+        include: health,info,metrics,prometheus,caches,loggers
   info:
     env:
       enabled: true
-  prometheus:
-    metrics:
-      export:
-        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
 
 # ==================== SERVER ====================
 server:
+  address: 127.0.0.1
   port: 8082
+
+# ==================== Info ====================
+info:
+  app:
+    name: Spring Boot Banking Lab
