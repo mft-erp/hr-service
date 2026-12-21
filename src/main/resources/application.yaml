@@ -4,7 +4,7 @@ spring:
 
 # ==================== DATABASE (H2) ====================
   datasource:
-    url: jdbc:h2:mem:bank;DB_CLOSE_DELAY=-1;LOCK_TIMEOUT=3000
+    url: jdbc:h2:mem:hr_db;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1;LOCK_TIMEOUT=3000
     username: sa
     password: ""
     hikari:
@@ -75,4 +75,4 @@ server:
 # ==================== Info ====================
 info:
   app:
-    name: Spring Boot Banking Lab
+    name: HR Service
