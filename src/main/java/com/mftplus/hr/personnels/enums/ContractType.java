@@ -9,8 +9,8 @@ public enum ContractType {
     // قرارداد موقت با مدت مشخص
     TEMPORARY,
 
-    // قرارداد بر اساس توافق یا شرایط قراردادی مشخص
-    CONTRACTUAL,
+    // کاراموزی
+    INTERNSHIP,
 
     // قرارداد با ساعات کاری کمتر از حالت تمام‌وقت
     PART_TIME
