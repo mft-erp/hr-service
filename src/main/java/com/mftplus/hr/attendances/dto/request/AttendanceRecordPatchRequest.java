@@ -1,5 +1,6 @@
-package com.mftplus.hr.attendances.dto.AttendanceRecord;
+package com.mftplus.hr.attendances.dto.request;
 
+import com.mftplus.hr.attendances.dto.response.AttendanceRecordResponse;
 import com.mftplus.hr.attendances.enums.AttendanceStatus;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.PositiveOrZero;

@@ -1,15 +1,12 @@
 package com.mftplus.hr.attendances.controller;
 
-import com.mftplus.hr.attendances.dto.AttendanceRecord.AttendanceRecordPatchRequest;
-import com.mftplus.hr.attendances.dto.AttendanceRecord.AttendanceRecordRequest;
-import com.mftplus.hr.attendances.dto.AttendanceRecord.AttendanceRecordResponse;
+import com.mftplus.hr.attendances.dto.request.AttendanceRecordPatchRequest;
+import com.mftplus.hr.attendances.dto.request.AttendanceRecordRequest;
+import com.mftplus.hr.attendances.dto.response.AttendanceRecordResponse;
 import com.mftplus.hr.core.dto.PageResponse;
 import com.mftplus.hr.attendances.service.AttendanceRecordService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.media.Schema;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -17,7 +14,6 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 import org.springframework.http.MediaType;
-import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;

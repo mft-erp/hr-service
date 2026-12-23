@@ -1,5 +1,6 @@
-package com.mftplus.hr.attendances.dto.LeaveRequest;
+package com.mftplus.hr.attendances.dto.response;
 
+import com.mftplus.hr.attendances.dto.request.LeaveRequestRequest;
 import com.mftplus.hr.attendances.enums.LeaveStatus;
 import com.mftplus.hr.attendances.enums.LeaveType;
 import com.mftplus.hr.attendances.model.LeaveRequest;
@@ -39,17 +40,4 @@ public record LeaveRequestResponse(
         LeaveType type,
         LeaveStatus status
         ) {
-    public static LeaveRequestResponse from(LeaveRequest leaveRequest) {
-        return new LeaveRequestResponse(
-                leaveRequest.getId(),
-                leaveRequest.isDeleted(),
-                leaveRequest.getStartDate(),
-                leaveRequest.getEndDate(),
-                leaveRequest.getReason(),
-                leaveRequest.getEmployeeId(),
-                leaveRequest.getApprovedByUserId(),
-                leaveRequest.getType(),
-                leaveRequest.getStatus()
-        );
-    }
 }

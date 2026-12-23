@@ -1,14 +1,12 @@
 package com.mftplus.hr.attendances.service;
 
-import com.mftplus.hr.attendances.dto.LeaveRequest.LeaveRequestPatchRequest;
-import com.mftplus.hr.attendances.dto.LeaveRequest.LeaveRequestRequest;
-import com.mftplus.hr.attendances.dto.LeaveRequest.LeaveRequestResponse;
+import com.mftplus.hr.attendances.dto.request.LeaveRequestPatchRequest;
+import com.mftplus.hr.attendances.dto.request.LeaveRequestRequest;
+import com.mftplus.hr.attendances.dto.response.LeaveRequestResponse;
 import com.mftplus.hr.attendances.enums.LeaveStatus;
 import com.mftplus.hr.attendances.enums.LeaveType;
 import com.mftplus.hr.attendances.exception.LeaveRequestNotFoundException;
-import com.mftplus.hr.attendances.model.Holiday;
 import com.mftplus.hr.attendances.model.LeaveRequest;
-import com.mftplus.hr.attendances.repository.HolidayRepository;
 import com.mftplus.hr.attendances.repository.LeaveRequestRepository;
 import com.mftplus.hr.core.dto.PageResponse;
 import org.springframework.data.domain.Page;

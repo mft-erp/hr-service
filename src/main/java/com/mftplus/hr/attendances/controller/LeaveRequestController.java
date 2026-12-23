@@ -1,8 +1,8 @@
 package com.mftplus.hr.attendances.controller;
 
-import com.mftplus.hr.attendances.dto.LeaveRequest.LeaveRequestPatchRequest;
-import com.mftplus.hr.attendances.dto.LeaveRequest.LeaveRequestRequest;
-import com.mftplus.hr.attendances.dto.LeaveRequest.LeaveRequestResponse;
+import com.mftplus.hr.attendances.dto.request.LeaveRequestPatchRequest;
+import com.mftplus.hr.attendances.dto.request.LeaveRequestRequest;
+import com.mftplus.hr.attendances.dto.response.LeaveRequestResponse;
 import com.mftplus.hr.attendances.service.LeaveRequestService;
 import com.mftplus.hr.core.dto.PageResponse;
 import io.swagger.v3.oas.annotations.Operation;

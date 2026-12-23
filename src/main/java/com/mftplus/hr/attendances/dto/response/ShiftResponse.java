@@ -1,5 +1,6 @@
-package com.mftplus.hr.attendances.dto.Shift;
+package com.mftplus.hr.attendances.dto.response;
 
+import com.mftplus.hr.attendances.dto.request.ShiftRequest;
 import com.mftplus.hr.attendances.model.Shift;
 import com.mftplus.hr.attendances.model.ShiftAssignment;
 
@@ -39,17 +40,4 @@ public record ShiftResponse(
         Boolean active,
         List<ShiftAssignment> assignments
 ) {
-    public static ShiftResponse from(Shift shift) {
-        return new ShiftResponse(
-                shift.getId(),
-                shift.isDeleted(),
-                shift.getName(),
-                shift.getStartTime(),
-                shift.getEndTime(),
-                shift.getBreakMinutes(),
-                shift.getGraceMinutes(),
-                shift.getActive(),
-                shift.getAssignments()
-        );
-    }
 }

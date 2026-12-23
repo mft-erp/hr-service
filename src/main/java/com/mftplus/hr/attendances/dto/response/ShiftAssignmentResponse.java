@@ -1,5 +1,6 @@
-package com.mftplus.hr.attendances.dto.ShiftAssignment;
+package com.mftplus.hr.attendances.dto.response;
 
+import com.mftplus.hr.attendances.dto.request.ShiftAssignmentRequest;
 import com.mftplus.hr.attendances.model.AttendanceRecord;
 import com.mftplus.hr.attendances.model.Shift;
 import com.mftplus.hr.attendances.model.ShiftAssignment;
@@ -33,14 +34,4 @@ public record ShiftAssignmentResponse(
         UUID employeeId,
         AttendanceRecord attendanceRecord
 ) {
-    public static ShiftAssignmentResponse from(ShiftAssignment shiftAssignment) {
-        return new ShiftAssignmentResponse(
-                shiftAssignment.getId(),
-                shiftAssignment.isDeleted(),
-                shiftAssignment.getWorkDate(),
-                shiftAssignment.getShift(),
-                shiftAssignment.getEmployeeId(),
-                shiftAssignment.getAttendanceRecord()
-        );
-    }
 }

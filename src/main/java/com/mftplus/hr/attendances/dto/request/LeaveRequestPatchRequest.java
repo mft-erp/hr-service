@@ -1,5 +1,6 @@
-package com.mftplus.hr.attendances.dto.LeaveRequest;
+package com.mftplus.hr.attendances.dto.request;
 
+import com.mftplus.hr.attendances.dto.response.LeaveRequestResponse;
 import com.mftplus.hr.attendances.enums.LeaveStatus;
 import com.mftplus.hr.attendances.enums.LeaveType;
 import io.swagger.v3.oas.annotations.media.Schema;

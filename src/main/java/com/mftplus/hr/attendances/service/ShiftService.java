@@ -1,12 +1,10 @@
 package com.mftplus.hr.attendances.service;
 
-import com.mftplus.hr.attendances.dto.Shift.ShiftPatchRequest;
-import com.mftplus.hr.attendances.dto.Shift.ShiftRequest;
-import com.mftplus.hr.attendances.dto.Shift.ShiftResponse;
+import com.mftplus.hr.attendances.dto.request.ShiftPatchRequest;
+import com.mftplus.hr.attendances.dto.request.ShiftRequest;
+import com.mftplus.hr.attendances.dto.response.ShiftResponse;
 import com.mftplus.hr.attendances.exception.ShiftNotFoundException;
 import com.mftplus.hr.attendances.model.Shift;
-import com.mftplus.hr.attendances.model.ShiftAssignment;
-import com.mftplus.hr.attendances.repository.ShiftAssignmentRepository;
 import com.mftplus.hr.attendances.repository.ShiftRepository;
 import com.mftplus.hr.core.dto.PageResponse;
 import org.springframework.data.domain.Page;
@@ -17,7 +15,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 /**

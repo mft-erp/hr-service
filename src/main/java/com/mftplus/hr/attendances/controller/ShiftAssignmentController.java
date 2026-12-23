@@ -1,8 +1,8 @@
 package com.mftplus.hr.attendances.controller;
 
-import com.mftplus.hr.attendances.dto.ShiftAssignment.ShiftAssignmentPatchRequest;
-import com.mftplus.hr.attendances.dto.ShiftAssignment.ShiftAssignmentRequest;
-import com.mftplus.hr.attendances.dto.ShiftAssignment.ShiftAssignmentResponse;
+import com.mftplus.hr.attendances.dto.request.ShiftAssignmentPatchRequest;
+import com.mftplus.hr.attendances.dto.request.ShiftAssignmentRequest;
+import com.mftplus.hr.attendances.dto.response.ShiftAssignmentResponse;
 import com.mftplus.hr.attendances.service.ShiftAssignmentService;
 import com.mftplus.hr.core.dto.PageResponse;
 import io.swagger.v3.oas.annotations.Operation;

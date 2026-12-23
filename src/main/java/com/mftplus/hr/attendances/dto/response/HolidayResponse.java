@@ -1,5 +1,6 @@
-package com.mftplus.hr.attendances.dto.Holiday;
+package com.mftplus.hr.attendances.dto.response;
 
+import com.mftplus.hr.attendances.dto.request.HolidayRequest;
 import com.mftplus.hr.attendances.model.Holiday;
 
 import java.time.LocalDate;
@@ -27,12 +28,4 @@ public record HolidayResponse(
         LocalDate date,
         String title
 ) {
-    public static HolidayResponse from(Holiday holiday) {
-        return new HolidayResponse(
-                holiday.getId(),
-                holiday.isDeleted(),
-                holiday.getDate(),
-                holiday.getTitle()
-        );
-    }
 }

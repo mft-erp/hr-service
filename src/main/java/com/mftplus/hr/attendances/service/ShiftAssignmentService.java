@@ -1,8 +1,8 @@
 package com.mftplus.hr.attendances.service;
 
-import com.mftplus.hr.attendances.dto.ShiftAssignment.ShiftAssignmentPatchRequest;
-import com.mftplus.hr.attendances.dto.ShiftAssignment.ShiftAssignmentRequest;
-import com.mftplus.hr.attendances.dto.ShiftAssignment.ShiftAssignmentResponse;
+import com.mftplus.hr.attendances.dto.request.ShiftAssignmentPatchRequest;
+import com.mftplus.hr.attendances.dto.request.ShiftAssignmentRequest;
+import com.mftplus.hr.attendances.dto.response.ShiftAssignmentResponse;
 import com.mftplus.hr.attendances.exception.AttendanceRecordNotFoundException;
 import com.mftplus.hr.attendances.exception.ShiftAssignmentNotFoundException;
 import com.mftplus.hr.attendances.exception.ShiftNotFoundException;

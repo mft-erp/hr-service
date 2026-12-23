@@ -1,5 +1,6 @@
-package com.mftplus.hr.attendances.dto.AttendanceRecord;
+package com.mftplus.hr.attendances.dto.response;
 
+import com.mftplus.hr.attendances.dto.request.AttendanceRecordRequest;
 import com.mftplus.hr.attendances.enums.AttendanceStatus;
 import com.mftplus.hr.attendances.model.AttendanceRecord;
 
@@ -43,20 +44,4 @@ public record AttendanceRecordResponse(
         UUID employeeId,
         UUID shiftAssignmentId
         ) {
-
-        public static AttendanceRecordResponse from(AttendanceRecord attendanceRecord) {
-                return new AttendanceRecordResponse(
-                        attendanceRecord.getId(),
-                        attendanceRecord.isDeleted(),
-                        attendanceRecord.getWorkDate(),
-                        attendanceRecord.getCheckIn(),
-                        attendanceRecord.getCheckOut(),
-                        attendanceRecord.getWorkedMinutes(),
-                        attendanceRecord.getLateMinutes(),
-                        attendanceRecord.getOvertimeMinutes(),
-                        attendanceRecord.getStatus(),
-                        attendanceRecord.getEmployeeId(),
-                        attendanceRecord.getShiftAssignment().getId()
-                );
-        }
 }

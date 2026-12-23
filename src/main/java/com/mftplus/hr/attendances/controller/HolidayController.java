@@ -1,8 +1,8 @@
 package com.mftplus.hr.attendances.controller;
 
-import com.mftplus.hr.attendances.dto.Holiday.HolidayPatchRequest;
-import com.mftplus.hr.attendances.dto.Holiday.HolidayRequest;
-import com.mftplus.hr.attendances.dto.Holiday.HolidayResponse;
+import com.mftplus.hr.attendances.dto.request.HolidayPatchRequest;
+import com.mftplus.hr.attendances.dto.request.HolidayRequest;
+import com.mftplus.hr.attendances.dto.response.HolidayResponse;
 import com.mftplus.hr.attendances.service.HolidayService;
 import com.mftplus.hr.core.dto.PageResponse;
 import io.swagger.v3.oas.annotations.Operation;

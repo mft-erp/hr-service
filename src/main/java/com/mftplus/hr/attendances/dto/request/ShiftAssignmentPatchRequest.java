@@ -1,5 +1,6 @@
-package com.mftplus.hr.attendances.dto.ShiftAssignment;
+package com.mftplus.hr.attendances.dto.request;
 
+import com.mftplus.hr.attendances.dto.response.ShiftAssignmentResponse;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.time.LocalDate;
