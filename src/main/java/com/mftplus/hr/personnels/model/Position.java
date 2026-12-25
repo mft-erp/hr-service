@@ -4,6 +4,8 @@ import com.mftplus.hr.core.entity.BaseEntity;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * این کلاس برای نگهداری سمت‌ها و عنوان‌های شغلی سازمان است.
@@ -21,15 +23,20 @@ import lombok.experimental.SuperBuilder;
 public class Position extends BaseEntity {
 
     // عنوان سمت شغلی
-    @Column(nullable = false, unique = true, length = 100)
+    @Column(name= "title",nullable = false, unique = true, length = 100)
     private String title;
 
     // توضیحات مربوط به سمت شغلی
-    @Column(length = 500)
+    @Column(name= "description",length = 500)
     private String description;
 
     // وضعیت فعال بودن سمت شغلی؛ مقدار پیش‌فرض true است.
     @Builder.Default
-    @Column(nullable = false)
+    @Column(name= "is_active",nullable = false)
     private boolean active = true;
+
+    // کارمندانی که این سمت شغلی را دارند
+    @Builder.Default
+    @OneToMany(mappedBy = "position")
+    private List<Employee> employees = new ArrayList<>();
 }

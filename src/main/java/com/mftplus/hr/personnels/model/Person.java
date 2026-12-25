@@ -26,29 +26,34 @@ import java.time.LocalDate;
 public class Person extends BaseEntity {
 
     // نام شخص
-    @Column(nullable = false, length = 50)
+    @Column(name= "first_name",nullable = false, length = 50)
     private String firstName;
 
     // نام خانوادگی شخص
-    @Column(nullable = false, length = 50)
+    @Column(name= "last_name",nullable = false, length = 50)
     private String lastName;
 
     // کد ملی شخص
-    @Column(nullable = false, unique = true, length = 20)
+    @Column(name= "national_code",nullable = false, unique = true, length = 20)
     private String nationalCode;
 
     // تاریخ تولد شخص
+    @Column(name= "birth_date")
     private LocalDate birthDate;
 
     // شماره تلفن همراه
-    @Column(length = 20)
+    @Column(name= "mobile",length = 20)
     private String mobile;
 
     // آدرس ایمیل شخص
-    @Column(length = 100)
+    @Column(name= "email",length = 100)
     private String email;
 
     // نشانی محل سکونت شخص
-    @Column(length = 500)
+    @Column(name= "address",length = 500)
     private String address;
+
+    // اطلاعات استخدامی مرتبط با این شخص
+    @OneToOne(mappedBy = "person")
+    private Employee employee;
 }

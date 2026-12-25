@@ -7,6 +7,8 @@ import lombok.*;
 import lombok.experimental.SuperBuilder;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * این کلاس برای ثبت اطلاعات استخدامی کارکنان سازمان است.
@@ -24,17 +26,17 @@ import java.time.LocalDate;
 public class Employee extends BaseEntity {
 
     // کد پرسنلی کارمند
-    @Column(nullable = false, unique = true, length = 50)
+    @Column(name= "personnel_code",nullable = false, unique = true, length = 50)
     private String personnelCode;
 
     // تاریخ استخدام کارمند
-    @Column(nullable = false)
+    @Column(name= "hire_date",nullable = false)
     private LocalDate hireDate;
 
     // وضعیت همکاری کارمند؛ مقدار اولیه ACTIVE است.
     @Builder.Default
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 30)
+    @Column(name= "employee_status",nullable = false)
     private EmployeeStatus status = EmployeeStatus.ACTIVE;
 
     // ارتباط یک‌به‌یک با اطلاعات شخص در کلاس Person
@@ -54,4 +56,14 @@ public class Employee extends BaseEntity {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "position_id", nullable = false)
     private Position position;
+
+    // دپارتمان‌هایی که این کارمند مدیریت می‌کند
+    @Builder.Default
+    @OneToMany(mappedBy = "manager")
+    private List<Department> managedDepartments = new ArrayList<>();
+
+    // قراردادهای استخدامی این کارمند
+    @Builder.Default
+    @OneToMany(mappedBy = "employee")
+    private List<EmploymentContract> contracts = new ArrayList<>();
 }

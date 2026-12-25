@@ -25,20 +25,20 @@ import java.util.List;
 public class Department extends BaseEntity {
 
     // کد اختصاصی دپارتمان
-    @Column(nullable = false, unique = true, length = 50)
+    @Column(name= "code",nullable = false, unique = true, length = 50)
     private String code;
 
     // نام دپارتمان
-    @Column(nullable = false, length = 100)
+    @Column(name= "name",nullable = false, length = 100)
     private String name;
 
     // توضیحات تکمیلی دپارتمان
-    @Column(length = 500)
+    @Column(name= "description",length = 500)
     private String description;
 
     // مقدار پیش‌فرض فیلد active برابر true است؛ یعنی دپارتمان فعال است.
     @Builder.Default
-    @Column(nullable = false)
+    @Column(name= "is_active",nullable = false)
     private boolean active = true;
 
     // ارتباط با دپارتمان والد؛ برای ساخت ساختار درختی دپارتمان‌ها
@@ -56,4 +56,9 @@ public class Department extends BaseEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "manager_id")
     private Employee manager;
+
+    // کارمندان این دپارتمان
+    @Builder.Default
+    @OneToMany(mappedBy = "department")
+    private List<Employee> employees = new ArrayList<>();
 }
