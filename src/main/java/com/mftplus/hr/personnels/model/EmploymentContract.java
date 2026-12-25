@@ -30,7 +30,7 @@ import java.util.List;
 public class EmploymentContract extends BaseEntity {
 
     // شماره قرارداد
-    @Column(name= "contract_number",nullable = false, unique = true, length = 50)
+    @Column(name= "contract_number",nullable = false, unique = true)
     private String contractNumber;
 
     // تاریخ شروع قرارداد

@@ -25,7 +25,7 @@ import java.util.List;
 public class Department extends BaseEntity {
 
     // کد اختصاصی دپارتمان
-    @Column(name= "code",nullable = false, unique = true, length = 50)
+    @Column(name= "code",nullable = false, unique = true)
     private String code;
 
     // نام دپارتمان

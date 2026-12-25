@@ -26,7 +26,7 @@ import java.util.List;
 public class Employee extends BaseEntity {
 
     // کد پرسنلی کارمند
-    @Column(name= "personnel_code",nullable = false, unique = true, length = 50)
+    @Column(name= "personnel_code",nullable = false, unique = true)
     private String personnelCode;
 
     // تاریخ استخدام کارمند
