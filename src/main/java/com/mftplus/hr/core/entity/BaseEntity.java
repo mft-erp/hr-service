@@ -74,7 +74,7 @@ public abstract class BaseEntity implements Serializable {
      */
     @Builder.Default
     @Column(name = "deleted", nullable = false)
-    private boolean isDeleted = false;
+    private boolean deleted = false;
 
     /**
      * نسخهٔ رکورد برای کنترل هم‌زمانی خوش‌بینانه (Optimistic Locking).
