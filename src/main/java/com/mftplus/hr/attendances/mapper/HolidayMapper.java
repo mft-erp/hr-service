@@ -64,6 +64,7 @@ public interface HolidayMapper extends BaseMapper<
             "deletedAt",
             "version"
     })
+    @Mapping(target = "isDeleted", source = "deleted")
     HolidayResponse toDto(Holiday holiday);
 
     // endregion

@@ -70,6 +70,7 @@ public interface LeaveRequestMapper extends BaseMapper<
             "deletedAt",
             "version"
     })
+    @Mapping(target = "isDeleted", source = "deleted")
     LeaveRequestResponse toDto(LeaveRequest leaveRequest);
 
     // endregion
