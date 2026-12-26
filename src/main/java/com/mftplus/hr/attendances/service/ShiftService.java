@@ -4,47 +4,47 @@ import com.mftplus.hr.attendances.dto.request.ShiftPatchRequest;
 import com.mftplus.hr.attendances.dto.request.ShiftRequest;
 import com.mftplus.hr.attendances.dto.response.ShiftResponse;
 import com.mftplus.hr.attendances.exception.ShiftNotFoundException;
+import com.mftplus.hr.attendances.mapper.ShiftMapper;
 import com.mftplus.hr.attendances.model.Shift;
 import com.mftplus.hr.attendances.repository.ShiftRepository;
 import com.mftplus.hr.core.dto.PageResponse;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
 /**
- * سرویس مدیریت شیفت‌ها ({@link Shift}).
+ * سرویس مدیریت شیفت‌های کاری.
  *
- * <p>  این کلاس عملیات مدیریتی مربوط به شیفت‌های کاری را انجام می‌دهد.
- * این کلاس بدون حالت (stateless) است و عملیات
- * دیتابیس را به {@link ShiftRepository} می‌سپارد.
- *
- * <p>مدیریت تراکنش:
- * <ul>
- *   <li>همه متدها به‌صورت پیش‌فرض تراکنشی هستند ({@code @Transactional} روی کلاس).</li>
- *   <li>متدهایی که فقط می‌خوانند و داده‌ای تغییر نمی‌دهند با
- *       {@code @Transactional(readOnly = true)} علامت‌گذاری شده‌اند.</li>
- * </ul>
+ * <p>عملیات ثبت، ویرایش، حذف و بازیابی شیفت‌های کاری را فراهم می‌کند.
+ * مدیریت اطلاعات شیفت‌ها از طریق ShiftRepository انجام می‌شود.</p>
  *
  * @author siyavash-afeilyzadeh
- * @since 1.0.0
  * @see ShiftRepository
+ * @see ShiftMapper
  * @see Shift
+ * @since 1.0.0
  */
 @Service
 @Transactional
 public class ShiftService {
 
     // region زیرساخت
-    private final ShiftRepository repository;
 
-    public ShiftService(ShiftRepository repository){
+    private final ShiftRepository repository;
+    private final ShiftMapper mapper;
+
+    public ShiftService(
+            ShiftRepository repository,
+            ShiftMapper mapper
+    ) {
         this.repository = repository;
+        this.mapper = mapper;
     }
 
     // endregion
@@ -52,28 +52,22 @@ public class ShiftService {
     // region عملیات CRUD
 
     public ShiftResponse create(ShiftRequest request) {
+        Shift shift = mapper.toEntity(request);
 
-        Shift shift = new Shift(
-                request.name(),
-                request.startTime(),
-                request.endTime(),
-                request.breakMinutes(),
-                request.graceMinutes(),
-                request.active(),
-                List.of()
-        );
-
-        return ShiftResponse.from(
+        return mapper.toDto(
                 repository.saveAndFlush(shift)
         );
     }
 
-    public List<Shift> saveAll(Iterable<Shift> shifts) {
-        return repository.saveAll(shifts);
+    public List<ShiftResponse> saveAll(List<ShiftRequest> requests) {
+        List<Shift> shifts = mapper.toEntityList(requests);
+
+        return mapper.toResponseList(
+                repository.saveAll(shifts)
+        );
     }
 
     public ShiftResponse update(UUID id, ShiftRequest request) {
-
         Shift shift = getShift(id);
 
         shift.setName(request.name());
@@ -83,70 +77,53 @@ public class ShiftService {
         shift.setGraceMinutes(request.graceMinutes());
         shift.setActive(request.active());
 
-        return ShiftResponse.from(
+        return mapper.toDto(
                 repository.saveAndFlush(shift)
         );
     }
 
-    public List<Shift> updateAll(Iterable<Shift> shifts) {
-        return repository.saveAll(shifts);
+    public List<ShiftResponse> updateAll(List<ShiftRequest> requests) {
+        List<Shift> shifts = mapper.toEntityList(requests);
+
+        return mapper.toResponseList(
+                repository.saveAll(shifts)
+        );
     }
 
     public ShiftResponse patch(UUID id, ShiftPatchRequest request) {
-
         Shift shift = getShift(id);
 
-        if (request.name() != null) {
-            shift.setName(request.name());
-        }
+        mapper.updateEntity(request, shift);
 
-        if (request.startTime() != null) {
-            shift.setStartTime(request.startTime());
-        }
-
-        if (request.endTime() != null) {
-            shift.setEndTime(request.endTime());
-        }
-
-        if (request.breakMinutes() != null) {
-            shift.setBreakMinutes(request.breakMinutes());
-        }
-
-        if (request.graceMinutes() != null) {
-            shift.setGraceMinutes(request.graceMinutes());
-        }
-
-        if (request.active() != null) {
-            shift.setActive(request.active());
-        }
-
-        return ShiftResponse.from(
+        return mapper.toDto(
                 repository.saveAndFlush(shift)
         );
     }
 
-    public void delete(UUID id){
-        repository.deleteById(id);
+    public void delete(UUID id) {
+        Shift shift = getShift(id);
+
+        shift.setDeleted(true);
+        shift.setDeletedAt(Instant.now());
     }
 
     @Transactional(readOnly = true)
     public ShiftResponse findById(UUID id) {
-        return ShiftResponse.from(getShift(id));
+        return mapper.toDto(getShift(id));
     }
 
     @Transactional(readOnly = true)
     public PageResponse<ShiftResponse> findAll(int page, int size) {
-
-        Pageable pageable = PageRequest.of(
-                page,
-                size,
-                Sort.by("id").ascending()
+        Page<Shift> shifts = repository.findAll(
+                PageRequest.of(
+                        page,
+                        size,
+                        Sort.by("id").ascending()
+                )
         );
 
-        Page<Shift> records = repository.findAll(pageable);
-
         return PageResponse.from(
-                records.map(ShiftResponse::from)
+                shifts.map(mapper::toDto)
         );
     }
 
@@ -155,12 +132,15 @@ public class ShiftService {
     // region جست‌وجو بر اساس عنوان
 
     @Transactional(readOnly = true)
-    public Shift findByName(String name) {
-        return repository.findByName(name).orElseThrow(
-                () -> new ShiftNotFoundException(
-                        "Shift with name " + name + " not found"
-                )
-        );
+    public ShiftResponse findByName(String name) {
+        Shift shift = repository.findByName(name)
+                .orElseThrow(() ->
+                        new ShiftNotFoundException(
+                                "Shift with name " + name + " not found"
+                        )
+                );
+
+        return mapper.toDto(shift);
     }
 
     @Transactional(readOnly = true)
@@ -173,32 +153,78 @@ public class ShiftService {
     // region جست‌وجو بر اساس وضعیت
 
     @Transactional(readOnly = true)
-    public List<Shift> findAllByIsActiveTrue(){
-        return repository.findAllByActiveTrue();
-    };
+    public PageResponse<ShiftResponse> findAllByActiveTrue(int page, int size) {
+        Page<Shift> shifts = repository.findAllByActiveTrue(
+                PageRequest.of(
+                        page,
+                        size,
+                        Sort.by("id").ascending()
+                )
+        );
+
+        return PageResponse.from(
+                shifts.map(mapper::toDto)
+        );
+    }
 
     @Transactional(readOnly = true)
-    public List<Shift> findAllByIsActiveFalse() {
-        return repository.findAllByActiveFalse();
-    };
+    public PageResponse<ShiftResponse> findAllByActiveFalse(int page, int size) {
+        Page<Shift> shifts = repository.findAllByActiveFalse(
+                PageRequest.of(
+                        page,
+                        size,
+                        Sort.by("id").ascending()
+                )
+        );
+
+        return PageResponse.from(
+                shifts.map(mapper::toDto)
+        );
+    }
 
     @Transactional(readOnly = true)
-    public boolean existsByNameAndIsActiveTrue(String name) {
+    public boolean existsByNameAndActiveTrue(String name) {
         return repository.existsByNameAndActiveTrue(name);
-    };
+    }
 
     // endregion
 
     // region جست‌وجو بر اساس تخصیص
 
     @Transactional(readOnly = true)
-    public List<Shift> findAllByAssignmentsIsNotEmpty() {
-        return repository.findAllByAssignmentsIsNotEmpty();
+    public PageResponse<ShiftResponse> findAllByAssignmentsIsNotEmpty(
+            int page,
+            int size
+    ) {
+        Page<Shift> shifts = repository.findAllByAssignmentsIsNotEmpty(
+                PageRequest.of(
+                        page,
+                        size,
+                        Sort.by("id").ascending()
+                )
+        );
+
+        return PageResponse.from(
+                shifts.map(mapper::toDto)
+        );
     }
 
     @Transactional(readOnly = true)
-    public List<Shift> findAllByAssignmentsIsEmpty() {
-        return repository.findAllByAssignmentsIsEmpty();
+    public PageResponse<ShiftResponse> findAllByAssignmentsIsEmpty(
+            int page,
+            int size
+    ) {
+        Page<Shift> shifts = repository.findAllByAssignmentsIsEmpty(
+                PageRequest.of(
+                        page,
+                        size,
+                        Sort.by("id").ascending()
+                )
+        );
+
+        return PageResponse.from(
+                shifts.map(mapper::toDto)
+        );
     }
 
     // endregion
@@ -206,11 +232,16 @@ public class ShiftService {
     // region PRIVATE HELPER METHODS
 
     private Shift getShift(UUID id) {
-
-        return repository.findById(id)
-                .orElseThrow(
-                        () -> new ShiftNotFoundException(id)
+        Shift shift = repository.findById(id)
+                .orElseThrow(() ->
+                        new ShiftNotFoundException(id)
                 );
+
+        if (shift.isDeleted()) {
+            throw new ShiftNotFoundException(id);
+        }
+
+        return shift;
     }
 
     // endregion
