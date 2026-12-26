@@ -67,6 +67,7 @@ public interface AttendanceRecordMapper extends BaseMapper<
             "version"
     })
     @Mapping(target = "isDeleted", source = "deleted")
+    @Mapping(target = "shiftAssignmentId", source = "shiftAssignment.id")
     AttendanceRecordResponse toDto(AttendanceRecord attendanceRecord);
 
     // endregion
