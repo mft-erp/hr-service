@@ -31,11 +31,11 @@ public class PayslipItem extends BaseEntity {
 
     // مقدار قلم حقوقی
     @Column(nullable = false, precision = 19, scale = 2)
+    @DecimalMin(value = "0.00")
     private BigDecimal amount;
 
     // توضیحات
     @Column(nullable = false, length = 150)
-    @DecimalMin(value = "0.00")
     private String description;
 
     // ====================== فیلدهای ارجاعی ======================
@@ -53,4 +53,10 @@ public class PayslipItem extends BaseEntity {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "payslip_id", nullable = false)
     private Payslip payslip;
+
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "salayItemType_id" , nullable = false)
+    private SalaryItemType salaryItemType;
+
 }

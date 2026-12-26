@@ -2,6 +2,8 @@ package com.mftplus.hr.payrolls.model;
 
 import com.mftplus.hr.core.entity.BaseEntity;
 import com.mftplus.hr.payrolls.enums.PayslipStatus;
+import com.mftplus.hr.personnels.model.Employee;
+import com.mftplus.hr.personnels.model.EmploymentContract;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;
@@ -88,4 +90,14 @@ public class Payslip extends BaseEntity {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "payroll_period_id", nullable = false)
     private PayrollPeriod payrollPeriod;
+
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "employee_id", nullable = false)
+    private Employee employee;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "employment_contract_id", nullable = false)
+    private EmploymentContract employmentContract;
+
 }

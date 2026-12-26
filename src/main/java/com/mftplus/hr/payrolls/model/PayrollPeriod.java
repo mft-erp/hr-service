@@ -57,9 +57,7 @@ public class PayrollPeriod extends BaseEntity {
 
     // فیش های حقوقی دوره
     @OneToMany(
-            mappedBy = "payrollPeriod",
-            cascade = CascadeType.ALL,
-            orphanRemoval = true
+            mappedBy = "payrollPeriod"
     )
     private List<Payslip> payslips = new ArrayList<>();
 }
