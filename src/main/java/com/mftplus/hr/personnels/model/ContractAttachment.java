@@ -19,11 +19,11 @@ import lombok.experimental.SuperBuilder;
 public class ContractAttachment extends BaseEntity {
 
     // نام فایل پیوست.
-    @Column(nullable = false, length = 255)
+    @Column(name= "file_name",nullable = false, length = 255)
     private String fileName;
 
     // مسیر یا کلید ذخیره‌سازی فایل.
-    @Column(nullable = false, length = 500)
+    @Column(name= "strong_key",nullable = false, length = 500)
     private String storageKey;
 
     // هر پیوست به یک قرارداد استخدامی مرتبط است؛ یک قرارداد می‌تواند چند پیوست داشته باشد.

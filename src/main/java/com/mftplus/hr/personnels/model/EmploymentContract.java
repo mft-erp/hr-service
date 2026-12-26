@@ -9,6 +9,8 @@ import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * این کلاس برای نگهداری اطلاعات قراردادهای استخدامی کارکنان است.
@@ -28,37 +30,38 @@ import java.time.LocalDate;
 public class EmploymentContract extends BaseEntity {
 
     // شماره قرارداد
-    @Column(nullable = false, unique = true, length = 50)
+    @Column(name= "contract_number",nullable = false, unique = true)
     private String contractNumber;
 
     // تاریخ شروع قرارداد
-    @Column(nullable = false)
+    @Column(name= "start_date",nullable = false)
     private LocalDate startDate;
 
     // تاریخ پایان قرارداد
+    @Column(name= "end_date")
     private LocalDate endDate;
 
     // نوع قرارداد، مانند دائم، موقت، قراردادی یا پاره‌وقت
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 30)
+    @Column(name= "contract_type",nullable = false)
     private ContractType type;
 
     // وضعیت قرارداد؛ به‌صورت پیش‌فرض پیش‌نویس است.
     @Builder.Default
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 30)
+    @Column(name= "contract_status",nullable = false)
     private ContractStatus status = ContractStatus.DRAFT;
 
     // حقوق پایه قرارداد
-    @Column(nullable = false, precision = 19, scale = 2)
+    @Column(name= "base_salary",nullable = false, precision = 19, scale = 2)
     private BigDecimal baseSalary;
 
     // تعداد ساعات کاری هفتگی قرارداد
-    @Column(nullable = false, precision = 5, scale = 2)
+    @Column(name= "weekly_working_hours",nullable = false, precision = 5, scale = 2)
     private BigDecimal weeklyWorkingHours;
 
     // توضیحات تکمیلی قرارداد
-    @Column(length = 500)
+    @Column(name= "description",length = 500)
     private String description;
 
     // کارمندی که این قرارداد برای او ثبت شده است.
@@ -66,4 +69,9 @@ public class EmploymentContract extends BaseEntity {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "employee_id", nullable = false)
     private Employee employee;
+
+    // فهرست پیوست‌های مربوط به این قرارداد
+    @Builder.Default
+    @OneToMany(mappedBy = "employmentContract")
+    private List<ContractAttachment> attachments = new ArrayList<>();
 }
