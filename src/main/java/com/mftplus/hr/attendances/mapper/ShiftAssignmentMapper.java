@@ -70,6 +70,7 @@ public interface ShiftAssignmentMapper extends BaseMapper<
             "deletedAt",
             "version"
     })
+    @Mapping(target = "isDeleted", source = "deleted")
     ShiftAssignmentResponse toDto(ShiftAssignment shiftAssignment);
 
     // endregion

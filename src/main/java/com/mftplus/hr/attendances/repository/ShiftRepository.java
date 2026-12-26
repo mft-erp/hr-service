@@ -47,5 +47,4 @@ public interface ShiftRepository extends JpaRepository<Shift, UUID> {
     Page<Shift> findAllByAssignmentsIsEmpty(Pageable pageable);
 
     // endregion
-
 }

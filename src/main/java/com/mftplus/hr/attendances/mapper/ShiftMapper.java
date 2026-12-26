@@ -67,6 +67,7 @@ public interface ShiftMapper extends BaseMapper<
             "deletedAt",
             "version"
     })
+    @Mapping(target = "isDeleted", source = "deleted")
     ShiftResponse toDto(Shift shift);
 
     // endregion

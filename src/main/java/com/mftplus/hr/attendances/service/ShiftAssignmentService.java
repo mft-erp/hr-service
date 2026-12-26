@@ -6,10 +6,10 @@ import com.mftplus.hr.attendances.dto.response.ShiftAssignmentResponse;
 import com.mftplus.hr.attendances.exception.AttendanceRecordNotFoundException;
 import com.mftplus.hr.attendances.exception.ShiftAssignmentNotFoundException;
 import com.mftplus.hr.attendances.exception.ShiftNotFoundException;
+import com.mftplus.hr.attendances.mapper.ShiftAssignmentMapper;
 import com.mftplus.hr.attendances.model.AttendanceRecord;
 import com.mftplus.hr.attendances.model.Shift;
 import com.mftplus.hr.attendances.model.ShiftAssignment;
-import com.mftplus.hr.attendances.repository.AttendanceRecordRepository;
 import com.mftplus.hr.attendances.repository.ShiftAssignmentRepository;
 import com.mftplus.hr.attendances.repository.ShiftRepository;
 import com.mftplus.hr.core.dto.PageResponse;
@@ -20,45 +20,44 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
 /**
- * سرویس مدیریت تخصیص شیفت‌ها ({@link ShiftAssignment}).
+ * سرویس مدیریت تخصیص شیفت‌های کاری.
  *
- * <p>این کلاس عملیات مدیریتی مربوط به تخصیص شیفت‌های کاری را انجام می‌دهد.
- * این کلاس بدون حالت (stateless) است و عملیات
- * دیتابیس را به {@link ShiftAssignmentRepository} می‌سپارد.
- *
- * <p>مدیریت تراکنش:
- * <ul>
- *   <li>همه متدها به‌صورت پیش‌فرض تراکنشی هستند ({@code @Transactional} روی کلاس).</li>
- *   <li>متدهایی که فقط می‌خوانند و داده‌ای تغییر نمی‌دهند با
- *       {@code @Transactional(readOnly = true)} علامت‌گذاری شده‌اند.</li>
- * </ul>
+ * <p>عملیات ثبت، ویرایش، حذف و بازیابی تخصیص شیفت‌های کاری را فراهم می‌کند.
+ * مدیریت ارتباط با شیفت کاری و اعتبارسنجی‌های مرتبط با تخصیص شیفت
+ * در این سرویس انجام می‌شود.</p>
  *
  * @author siyavash-afeilyzadeh
- * @since 1.0.0
  * @see ShiftAssignmentRepository
+ * @see ShiftAssignmentMapper
+ * @see ShiftRepository
  * @see ShiftAssignment
+ * @see Shift
+ * @since 1.0.0
  */
 @Service
 @Transactional
 public class ShiftAssignmentService {
 
     // region زیرساخت
+
     private final ShiftAssignmentRepository repository;
+    private final ShiftAssignmentMapper mapper;
     private final ShiftRepository shiftRepository;
-    private final AttendanceRecordRepository attendanceRecordRepository;
 
     public ShiftAssignmentService(
             ShiftAssignmentRepository repository,
-            ShiftRepository shiftRepository,
-            AttendanceRecordRepository attendanceRecordRepository) {
+            ShiftAssignmentMapper mapper,
+            ShiftRepository shiftRepository
+    ) {
         this.repository = repository;
+        this.mapper = mapper;
         this.shiftRepository = shiftRepository;
-        this.attendanceRecordRepository = attendanceRecordRepository;
     }
 
     // endregion
@@ -66,108 +65,85 @@ public class ShiftAssignmentService {
     // region عملیات CRUD
     public ShiftAssignmentResponse create(ShiftAssignmentRequest request) {
 
-        Shift shift = shiftRepository
-                .findById(request.shiftId())
-                .orElseThrow(
-                        () -> new ShiftNotFoundException(request.shiftId())
-                );
+        Shift shift = getShift(request.shiftId());
 
-        AttendanceRecord attendanceRecord = attendanceRecordRepository
-                .findById(request.attendanceRecordId())
-                .orElseThrow(
-                        () -> new AttendanceRecordNotFoundException(request.attendanceRecordId())
-                );
+        ShiftAssignment shiftAssignment = mapper.toEntity(request);
+        shiftAssignment.setShift(shift);
 
-        ShiftAssignment shiftAssignment = new ShiftAssignment(
-                request.workDate(),
-                shift,
-                request.employeeId(),
-                attendanceRecord
-        );
+        ShiftAssignment savedShiftAssignment = repository.saveAndFlush(shiftAssignment);
 
-        return ShiftAssignmentResponse.from(
-                repository.saveAndFlush(shiftAssignment)
+        return mapper.toDto(savedShiftAssignment);
+    }
+
+    public List<ShiftAssignmentResponse> saveAll(
+            Iterable<ShiftAssignment> shiftAssignments
+    ) {
+        return mapper.toResponseList(
+                repository.saveAll(shiftAssignments)
         );
     }
 
-    public List<ShiftAssignment> saveAll(Iterable<ShiftAssignment> shiftAssignments) {
-        return repository.saveAll(shiftAssignments);
-    }
-
-    public ShiftAssignmentResponse update(UUID id, ShiftAssignmentRequest request) {
+    public ShiftAssignmentResponse update(
+            UUID id,
+            ShiftAssignmentRequest request
+    ) {
 
         ShiftAssignment shiftAssignment = getShiftAssignment(id);
 
-        Shift shift = shiftRepository
-                .findById(request.shiftId())
-                .orElseThrow(
-                        () -> new ShiftNotFoundException(request.shiftId())
-                );
-
-        AttendanceRecord attendanceRecord = attendanceRecordRepository
-                .findById(request.attendanceRecordId())
-                .orElseThrow(
-                        () -> new AttendanceRecordNotFoundException(request.attendanceRecordId())
-                );
+        Shift shift = getShift(
+                request.shiftId()
+        );
 
         shiftAssignment.setWorkDate(request.workDate());
         shiftAssignment.setShift(shift);
         shiftAssignment.setEmployeeId(request.employeeId());
-        shiftAssignment.setAttendanceRecord(attendanceRecord);
 
-        return ShiftAssignmentResponse.from(
+        return mapper.toDto(
                 repository.saveAndFlush(shiftAssignment)
         );
     }
 
-    public List<ShiftAssignment> updateAll(Iterable<ShiftAssignment> shiftAssignments) {
-        return repository.saveAll(shiftAssignments);
+    public List<ShiftAssignmentResponse> updateAll(
+            Iterable<ShiftAssignment> shiftAssignments
+    ) {
+        return mapper.toResponseList(
+                repository.saveAll(shiftAssignments)
+        );
     }
 
-    public ShiftAssignmentResponse patch(UUID id, ShiftAssignmentPatchRequest request) {
+    public ShiftAssignmentResponse patch(
+            UUID id,
+            ShiftAssignmentPatchRequest request
+    ) {
 
         ShiftAssignment shiftAssignment = getShiftAssignment(id);
 
-        if (request.workDate() != null) {
-            shiftAssignment.setWorkDate(request.workDate());
+        if (request.shiftId() != null) {
+            getShift(request.shiftId());
         }
+
+        mapper.updateEntity(request, shiftAssignment);
 
         if (request.shiftId() != null) {
-            Shift shift = shiftRepository
-                    .findById(request.shiftId())
-                    .orElseThrow(
-                            () -> new ShiftNotFoundException(request.shiftId())
-                    );
-
-            shiftAssignment.setShift(shift);
+            shiftAssignment.setShift(getShift(request.shiftId()));
         }
 
-        if (request.employeeId() != null) {
-            shiftAssignment.setEmployeeId(request.employeeId());
-        }
-
-        if (request.attendanceRecordId() != null) {
-            AttendanceRecord attendanceRecord = attendanceRecordRepository
-                    .findById(request.attendanceRecordId())
-                    .orElseThrow(
-                            () -> new AttendanceRecordNotFoundException(request.attendanceRecordId())
-                    );
-
-            shiftAssignment.setAttendanceRecord(attendanceRecord);
-        }
-
-        return ShiftAssignmentResponse.from(
+        return mapper.toDto(
                 repository.saveAndFlush(shiftAssignment)
         );
     }
 
-    public void delete(UUID id){
-        repository.deleteById(id);
+    public void delete(UUID id) {
+
+        ShiftAssignment shiftAssignment = getShiftAssignment(id);
+
+        shiftAssignment.setDeleted(true);
+        shiftAssignment.setDeletedAt(Instant.now());
     }
 
     @Transactional(readOnly = true)
     public ShiftAssignmentResponse findById(UUID id) {
-        return ShiftAssignmentResponse.from(getShiftAssignment(id));
+        return mapper.toDto(getShiftAssignment(id));
     }
 
     @Transactional(readOnly = true)
@@ -179,10 +155,10 @@ public class ShiftAssignmentService {
                 Sort.by("id").ascending()
         );
 
-        Page<ShiftAssignment> records = repository.findAll(pageable);
+        Page<ShiftAssignment> shiftAssignments = repository.findAll(pageable);
 
         return PageResponse.from(
-                records.map(ShiftAssignmentResponse::from)
+                shiftAssignments.map(mapper::toDto)
         );
     }
 
@@ -191,23 +167,80 @@ public class ShiftAssignmentService {
     // region جست‌وجو بر اساس کارمند
 
     @Transactional(readOnly = true)
-    public List<ShiftAssignment> findAllByEmployeeId(UUID employeeId){
-        return repository.findAllByEmployeeId(employeeId);
+    public PageResponse<ShiftAssignmentResponse> findAllByEmployeeId(
+            UUID employeeId,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("workDate").ascending()
+        );
+
+        Page<ShiftAssignment> shiftAssignments = repository.findAllByEmployeeId(
+                employeeId,
+                pageable
+        );
+
+        return PageResponse.from(
+                shiftAssignments.map(mapper::toDto)
+        );
     }
 
     @Transactional(readOnly = true)
-    public List<ShiftAssignment> findAllByEmployeeIdAndWorkDateBetween(
+    public PageResponse<ShiftAssignmentResponse> findAllByEmployeeIdAndWorkDateBetween(
             UUID employeeId,
             LocalDate startDate,
-            LocalDate endDate) {
-        return repository.findAllByEmployeeIdAndWorkDateBetween(employeeId, startDate, endDate);
+            LocalDate endDate,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("workDate").ascending()
+        );
+
+        Page<ShiftAssignment> shiftAssignments =
+                repository.findAllByEmployeeIdAndWorkDateBetween(
+                        employeeId,
+                        startDate,
+                        endDate,
+                        pageable
+                );
+
+        return PageResponse.from(
+                shiftAssignments.map(mapper::toDto)
+        );
     }
 
     @Transactional(readOnly = true)
-    public List<ShiftAssignment> findAllByEmployeeIdAndWorkDate(
+    public PageResponse<ShiftAssignmentResponse> findAllByEmployeeIdAndWorkDate(
             UUID employeeId,
-            LocalDate workDate) {
-        return repository.findAllByEmployeeIdAndWorkDate(employeeId, workDate);
+            LocalDate workDate,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("workDate").ascending()
+        );
+
+        Page<ShiftAssignment> shiftAssignments =
+                repository.findAllByEmployeeIdAndWorkDate(
+                        employeeId,
+                        workDate,
+                        pageable
+                );
+
+        return PageResponse.from(
+                shiftAssignments.map(mapper::toDto)
+        );
     }
 
     // endregion
@@ -215,15 +248,51 @@ public class ShiftAssignmentService {
     // region جست‌وجو بر اساس تاریخ
 
     @Transactional(readOnly = true)
-    public List<ShiftAssignment> findAllByWorkDate(LocalDate workDate) {
-        return repository.findAllByWorkDate(workDate);
+    public PageResponse<ShiftAssignmentResponse> findAllByWorkDate(
+            LocalDate workDate,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("workDate").ascending()
+        );
+
+        Page<ShiftAssignment> shiftAssignments = repository.findAllByWorkDate(
+                workDate,
+                pageable
+        );
+
+        return PageResponse.from(
+                shiftAssignments.map(mapper::toDto)
+        );
     }
 
     @Transactional(readOnly = true)
-    public List<ShiftAssignment> findAllByWorkDateBetween(
+    public PageResponse<ShiftAssignmentResponse> findAllByWorkDateBetween(
             LocalDate startDate,
-            LocalDate endDate) {
-        return repository.findAllByWorkDateBetween(startDate, endDate);
+            LocalDate endDate,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("workDate").ascending()
+        );
+
+        Page<ShiftAssignment> shiftAssignments = repository.findAllByWorkDateBetween(
+                startDate,
+                endDate,
+                pageable
+        );
+
+        return PageResponse.from(
+                shiftAssignments.map(mapper::toDto)
+        );
     }
 
     // endregion
@@ -231,15 +300,52 @@ public class ShiftAssignmentService {
     // region جست‌وجو بر اساس شیفت
 
     @Transactional(readOnly = true)
-    public List<ShiftAssignment> findAllByShiftId(UUID shiftId) {
-        return repository.findAllByShiftId(shiftId);
+    public PageResponse<ShiftAssignmentResponse> findAllByShiftId(
+            UUID shiftId,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("workDate").ascending()
+        );
+
+        Page<ShiftAssignment> shiftAssignments = repository.findAllByShiftId(
+                shiftId,
+                pageable
+        );
+
+        return PageResponse.from(
+                shiftAssignments.map(mapper::toDto)
+        );
     }
 
     @Transactional(readOnly = true)
-    public List<ShiftAssignment> findAllByShiftIdAndWorkDate(
+    public PageResponse<ShiftAssignmentResponse> findAllByShiftIdAndWorkDate(
             UUID shiftId,
-            LocalDate workDate) {
-        return repository.findAllByShiftIdAndWorkDate(shiftId, workDate);
+            LocalDate workDate,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("workDate").ascending()
+        );
+
+        Page<ShiftAssignment> shiftAssignments =
+                repository.findAllByShiftIdAndWorkDate(
+                        shiftId,
+                        workDate,
+                        pageable
+                );
+
+        return PageResponse.from(
+                shiftAssignments.map(mapper::toDto)
+        );
     }
 
     // endregion
@@ -249,7 +355,8 @@ public class ShiftAssignmentService {
     @Transactional(readOnly = true)
     public boolean existsByEmployeeIdAndWorkDate(
             UUID employeeId,
-            LocalDate workDate) {
+            LocalDate workDate
+    ) {
         return repository.existsByEmployeeIdAndWorkDate(employeeId, workDate);
     }
 
@@ -257,8 +364,13 @@ public class ShiftAssignmentService {
     public boolean existsByEmployeeIdAndWorkDateAndShiftId(
             UUID employeeId,
             LocalDate workDate,
-            UUID shiftId) {
-        return repository.existsByEmployeeIdAndWorkDateAndShiftId(employeeId, workDate, shiftId);
+            UUID shiftId
+    ) {
+        return repository.existsByEmployeeIdAndWorkDateAndShiftId(
+                employeeId,
+                workDate,
+                shiftId
+        );
     }
 
     // endregion
@@ -266,13 +378,43 @@ public class ShiftAssignmentService {
     // region جست‌وجو بر اساس حضور و غیاب
 
     @Transactional(readOnly = true)
-    public List<ShiftAssignment> findAllByAttendanceRecordIsNotNull() {
-        return repository.findAllByAttendanceRecordIsNotNull();
+    public PageResponse<ShiftAssignmentResponse> findAllByAttendanceRecordIsNotNull(
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("workDate").ascending()
+        );
+
+        Page<ShiftAssignment> shiftAssignments =
+                repository.findAllByAttendanceRecordIsNotNull(pageable);
+
+        return PageResponse.from(
+                shiftAssignments.map(mapper::toDto)
+        );
     }
 
     @Transactional(readOnly = true)
-    public List<ShiftAssignment> findAllByAttendanceRecordIsNull() {
-        return repository.findAllByAttendanceRecordIsNull();
+    public PageResponse<ShiftAssignmentResponse> findAllByAttendanceRecordIsNull(
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("workDate").ascending()
+        );
+
+        Page<ShiftAssignment> shiftAssignments =
+                repository.findAllByAttendanceRecordIsNull(pageable);
+
+        return PageResponse.from(
+                shiftAssignments.map(mapper::toDto)
+        );
     }
 
     // endregion
@@ -281,10 +423,30 @@ public class ShiftAssignmentService {
 
     private ShiftAssignment getShiftAssignment(UUID id) {
 
-        return repository.findById(id)
-                .orElseThrow(
-                        () -> new ShiftAssignmentNotFoundException(id)
+        ShiftAssignment shiftAssignment = repository.findById(id)
+                .orElseThrow(() ->
+                        new ShiftAssignmentNotFoundException(id)
                 );
+
+        if (shiftAssignment.isDeleted()) {
+            throw new ShiftAssignmentNotFoundException(id);
+        }
+
+        return shiftAssignment;
+    }
+
+    private Shift getShift(UUID id) {
+
+        Shift shift = shiftRepository.findById(id)
+                .orElseThrow(() ->
+                        new ShiftNotFoundException(id)
+                );
+
+        if (shift.isDeleted()) {
+            throw new ShiftNotFoundException(id);
+        }
+
+        return shift;
     }
 
     // endregion

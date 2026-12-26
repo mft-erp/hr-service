@@ -4,6 +4,7 @@ import com.mftplus.hr.attendances.dto.request.HolidayPatchRequest;
 import com.mftplus.hr.attendances.dto.request.HolidayRequest;
 import com.mftplus.hr.attendances.dto.response.HolidayResponse;
 import com.mftplus.hr.attendances.exception.HolidayNotFoundException;
+import com.mftplus.hr.attendances.mapper.HolidayMapper;
 import com.mftplus.hr.attendances.model.Holiday;
 import com.mftplus.hr.attendances.repository.HolidayRepository;
 import com.mftplus.hr.core.dto.PageResponse;
@@ -14,28 +15,22 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
 /**
- * سرویس مدیریت روزهای تعطیل ({@link Holiday}).
+ * سرویس مدیریت روزهای تعطیل.
  *
- * <p>این کلاس عملیات مدیریتی مربوط به روزهای تعطیل را انجام
- * می‌دهد. این کلاس بدون حالت (stateless) است و عملیات
- * دیتابیس را به {@link HolidayRepository} می‌سپارد.
- *
- * <p>مدیریت تراکنش:
- * <ul>
- *   <li>همه متدها به‌صورت پیش‌فرض تراکنشی هستند ({@code @Transactional} روی کلاس).</li>
- *   <li>متدهایی که فقط می‌خوانند و داده‌ای تغییر نمی‌دهند با
- *       {@code @Transactional(readOnly = true)} علامت‌گذاری شده‌اند.</li>
- * </ul>
+ * <p>عملیات ثبت، ویرایش، حذف و بازیابی روزهای تعطیل را فراهم می‌کند.
+ * مدیریت اطلاعات تعطیلات و عملیات مرتبط با آن در این سرویس انجام می‌شود.</p>
  *
  * @author siyavash-afeilyzadeh
- * @since 1.0.0
  * @see HolidayRepository
+ * @see HolidayMapper
  * @see Holiday
+ * @since 1.0.0
  */
 @Service
 @Transactional
@@ -44,9 +39,14 @@ public class HolidayService {
     // region زیرساخت
 
     private final HolidayRepository repository;
+    private final HolidayMapper mapper;
 
-    public HolidayService(HolidayRepository repository) {
+    public HolidayService(
+            HolidayRepository repository,
+            HolidayMapper mapper
+    ) {
         this.repository = repository;
+        this.mapper = mapper;
     }
 
     // endregion
@@ -55,63 +55,80 @@ public class HolidayService {
 
     public HolidayResponse create(HolidayRequest request) {
 
-        Holiday holiday = new Holiday(
-                request.date(),
-                request.title()
-        );
+        Holiday holiday = mapper.toEntity(request);
 
-        return HolidayResponse.from(
+        return mapper.toDto(
                 repository.saveAndFlush(holiday)
         );
     }
 
-    public List<Holiday> saveAll(Iterable<Holiday> holidays) {
-        return repository.saveAll(holidays);
+    public List<HolidayResponse> saveAll(
+            Iterable<Holiday> holidays
+    ) {
+        return mapper.toResponseList(
+                repository.saveAll(holidays)
+        );
     }
 
-    public HolidayResponse update(UUID id, HolidayRequest request) {
+    public HolidayResponse update(
+            UUID id,
+            HolidayRequest request
+    ) {
 
         Holiday holiday = getHoliday(id);
 
         holiday.setDate(request.date());
         holiday.setTitle(request.title());
 
-        return HolidayResponse.from(
+        return mapper.toDto(
                 repository.saveAndFlush(holiday)
         );
     }
 
-    public List<Holiday> updateAll(Iterable<Holiday> holidays) {
-        return repository.saveAll(holidays);
+    public List<HolidayResponse> updateAll(
+            Iterable<Holiday> holidays
+    ) {
+        return mapper.toResponseList(
+                repository.saveAll(holidays)
+        );
     }
 
-    public HolidayResponse patch(UUID id, HolidayPatchRequest request) {
+    public HolidayResponse patch(
+            UUID id,
+            HolidayPatchRequest request
+    ) {
 
         Holiday holiday = getHoliday(id);
 
-        if(request.date() != null) {
-            holiday.setDate(request.date());
-        }
-        if(request.title() != null) {
-            holiday.setTitle(request.title());
-        }
+        mapper.updateEntity(request, holiday);
 
-        return HolidayResponse.from(
+        return mapper.toDto(
                 repository.saveAndFlush(holiday)
         );
     }
 
     public void delete(UUID id) {
-        repository.deleteById(id);
+
+        Holiday holiday = getHoliday(id);
+
+        holiday.setDeleted(true);
+        holiday.setDeletedAt(Instant.now());
     }
 
     public void deleteAllById(Iterable<UUID> ids) {
-        repository.deleteAllById(ids);
+
+        for (UUID id : ids) {
+
+            Holiday holiday = getHoliday(id);
+
+            holiday.setDeleted(true);
+            holiday.setDeletedAt(Instant.now());
+        }
     }
 
     @Transactional(readOnly = true)
     public HolidayResponse findById(UUID id) {
-        return HolidayResponse.from(getHoliday(id));
+        return mapper.toDto(getHoliday(id));
     }
 
     @Transactional(readOnly = true)
@@ -126,7 +143,7 @@ public class HolidayService {
         Page<Holiday> records = repository.findAll(pageable);
 
         return PageResponse.from(
-                records.map(HolidayResponse::from)
+                records.map(mapper::toDto)
         );
     }
 
@@ -142,32 +159,95 @@ public class HolidayService {
     @Transactional(readOnly = true)
     public boolean existsByDateBetween(
             LocalDate startDate,
-            LocalDate endDate) {
+            LocalDate endDate
+    ) {
         return repository.existsByDateBetween(startDate, endDate);
     }
 
     @Transactional(readOnly = true)
-    public List<Holiday> findAllByDate(LocalDate date) {
-        return repository.findAllByDate(date);
+    public PageResponse<HolidayResponse> findAllByDate(
+            LocalDate date,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("date").ascending()
+        );
+
+        Page<Holiday> holidays = repository.findAllByDate(
+                date,
+                pageable
+        );
+
+        return PageResponse.from(
+                holidays.map(mapper::toDto)
+        );
     }
 
     @Transactional(readOnly = true)
-    public List<Holiday> findAllByDateBetween(
+    public PageResponse<HolidayResponse> findAllByDateBetween(
             LocalDate startDate,
-            LocalDate endDate) {
-        return repository.findAllByDateBetween(startDate, endDate);
+            LocalDate endDate,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("date").ascending()
+        );
+
+        Page<Holiday> holidays = repository.findAllByDateBetween(
+                startDate,
+                endDate,
+                pageable
+        );
+
+        return PageResponse.from(
+                holidays.map(mapper::toDto)
+        );
     }
 
     @Transactional(readOnly = true)
-    public List<Holiday> findAllByOrderByDateAsc() {
-        return repository.findAllByOrderByDateAsc();
+    public PageResponse<HolidayResponse> findAllByOrderByDateAsc(
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(page, size);
+
+        Page<Holiday> holidays = repository.findAllByOrderByDateAsc(
+                pageable
+        );
+
+        return PageResponse.from(
+                holidays.map(mapper::toDto)
+        );
     }
 
     @Transactional(readOnly = true)
-    public List<Holiday> findAllByDateBetweenOrderByDateAsc(
+    public PageResponse<HolidayResponse> findAllByDateBetweenOrderByDateAsc(
             LocalDate startDate,
-            LocalDate endDate) {
-        return repository.findAllByDateBetweenOrderByDateAsc(startDate, endDate);
+            LocalDate endDate,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(page, size);
+
+        Page<Holiday> holidays = repository.findAllByDateBetweenOrderByDateAsc(
+                startDate,
+                endDate,
+                pageable
+        );
+
+        return PageResponse.from(
+                holidays.map(mapper::toDto)
+        );
     }
 
     // endregion
@@ -180,23 +260,95 @@ public class HolidayService {
     }
 
     @Transactional(readOnly = true)
-    public List<Holiday> findAllByTitle(String title) {
-        return repository.findAllByTitle(title);
+    public PageResponse<HolidayResponse> findAllByTitle(
+            String title,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("date").ascending()
+        );
+
+        Page<Holiday> holidays = repository.findAllByTitle(
+                title,
+                pageable
+        );
+
+        return PageResponse.from(
+                holidays.map(mapper::toDto)
+        );
     }
 
     @Transactional(readOnly = true)
-    public List<Holiday> findAllByTitleIgnoreCase(String title) {
-        return repository.findAllByTitleIgnoreCase(title);
+    public PageResponse<HolidayResponse> findAllByTitleIgnoreCase(
+            String title,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("date").ascending()
+        );
+
+        Page<Holiday> holidays = repository.findAllByTitleIgnoreCase(
+                title,
+                pageable
+        );
+
+        return PageResponse.from(
+                holidays.map(mapper::toDto)
+        );
     }
 
     @Transactional(readOnly = true)
-    public List<Holiday> findAllByTitleContaining(String title) {
-        return repository.findAllByTitleContaining(title);
+    public PageResponse<HolidayResponse> findAllByTitleContaining(
+            String title,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("date").ascending()
+        );
+
+        Page<Holiday> holidays = repository.findAllByTitleContaining(
+                title,
+                pageable
+        );
+
+        return PageResponse.from(
+                holidays.map(mapper::toDto)
+        );
     }
 
     @Transactional(readOnly = true)
-    public List<Holiday> findAllByTitleContainingIgnoreCase(String title) {
-        return repository.findAllByTitleContainingIgnoreCase(title);
+    public PageResponse<HolidayResponse> findAllByTitleContainingIgnoreCase(
+            String title,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("date").ascending()
+        );
+
+        Page<Holiday> holidays = repository.findAllByTitleContainingIgnoreCase(
+                title,
+                pageable
+        );
+
+        return PageResponse.from(
+                holidays.map(mapper::toDto)
+        );
     }
 
     // endregion

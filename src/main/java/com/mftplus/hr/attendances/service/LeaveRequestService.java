@@ -6,6 +6,7 @@ import com.mftplus.hr.attendances.dto.response.LeaveRequestResponse;
 import com.mftplus.hr.attendances.enums.LeaveStatus;
 import com.mftplus.hr.attendances.enums.LeaveType;
 import com.mftplus.hr.attendances.exception.LeaveRequestNotFoundException;
+import com.mftplus.hr.attendances.mapper.LeaveRequestMapper;
 import com.mftplus.hr.attendances.model.LeaveRequest;
 import com.mftplus.hr.attendances.repository.LeaveRequestRepository;
 import com.mftplus.hr.core.dto.PageResponse;
@@ -16,28 +17,22 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
 /**
- * سرویس مدیریت مرخصیها ({@link LeaveRequest}).
+ * سرویس مدیریت درخواست‌های مرخصی.
  *
- * <p>این کلاس عملیات مدیریتی مربوط به درخواست‌های مرخصی کارکنان را انجام می‌دهد.
- * این کلاس بدون حالت (stateless) است و عملیات
- * دیتابیس را به {@link LeaveRequestRepository} می‌سپارد.
- *
- * <p>مدیریت تراکنش:
- * <ul>
- *   <li>همه متدها به‌صورت پیش‌فرض تراکنشی هستند ({@code @Transactional} روی کلاس).</li>
- *   <li>متدهایی که فقط می‌خوانند و داده‌ای تغییر نمی‌دهند با
- *       {@code @Transactional(readOnly = true)} علامت‌گذاری شده‌اند.</li>
- * </ul>
+ * <p>عملیات ثبت، ویرایش، حذف و بازیابی درخواست‌های مرخصی را فراهم می‌کند.
+ * مدیریت وضعیت و اعتبارسنجی‌های مرتبط با درخواست‌های مرخصی در این سرویس انجام می‌شود.</p>
  *
  * @author siyavash-afeilyzadeh
- * @since 1.0.0
  * @see LeaveRequestRepository
+ * @see LeaveRequestMapper
  * @see LeaveRequest
+ * @since 1.0.0
  */
 @Service
 @Transactional
@@ -46,9 +41,14 @@ public class LeaveRequestService {
     // region زیرساخت
 
     private final LeaveRequestRepository repository;
+    private final LeaveRequestMapper mapper;
 
-    public LeaveRequestService(LeaveRequestRepository repository) {
+    public LeaveRequestService(
+            LeaveRequestRepository repository,
+            LeaveRequestMapper mapper
+    ) {
         this.repository = repository;
+        this.mapper = mapper;
     }
 
     // endregion
@@ -57,26 +57,25 @@ public class LeaveRequestService {
 
     public LeaveRequestResponse create(LeaveRequestRequest request) {
 
-        LeaveRequest leaveRequest = new LeaveRequest(
-                request.startDate(),
-                request.endDate(),
-                request.reason(),
-                request.employeeId(),
-                request.approvedByUserId(),
-                request.type(),
-                request.status()
-        );
+        LeaveRequest leaveRequest = mapper.toEntity(request);
 
-        return LeaveRequestResponse.from(
+        return mapper.toDto(
                 repository.saveAndFlush(leaveRequest)
         );
     }
 
-    public List<LeaveRequest> saveAll(Iterable<LeaveRequest> leaveRequests) {
-        return repository.saveAll(leaveRequests);
+    public List<LeaveRequestResponse> saveAll(
+            Iterable<LeaveRequest> leaveRequests
+    ) {
+        return mapper.toResponseList(
+                repository.saveAll(leaveRequests)
+        );
     }
 
-    public LeaveRequestResponse update(UUID id, LeaveRequestRequest request) {
+    public LeaveRequestResponse update(
+            UUID id,
+            LeaveRequestRequest request
+    ) {
 
         LeaveRequest leaveRequest = getLeaveRequest(id);
 
@@ -87,54 +86,55 @@ public class LeaveRequestService {
         leaveRequest.setType(request.type());
         leaveRequest.setStatus(request.status());
 
-        return LeaveRequestResponse.from(
+        return mapper.toDto(
                 repository.saveAndFlush(leaveRequest)
         );
     }
 
-    public List<LeaveRequest> updateAll(Iterable<LeaveRequest> leaveRequests) {
-        return repository.saveAll(leaveRequests);
+    public List<LeaveRequestResponse> updateAll(
+            Iterable<LeaveRequest> leaveRequests
+    ) {
+        return mapper.toResponseList(
+                repository.saveAll(leaveRequests)
+        );
     }
 
-    public LeaveRequestResponse patch(UUID id, LeaveRequestPatchRequest request) {
+    public LeaveRequestResponse patch(
+            UUID id,
+            LeaveRequestPatchRequest request
+    ) {
 
         LeaveRequest leaveRequest = getLeaveRequest(id);
 
-        if(request.startDate() != null) {
-            leaveRequest.setStartDate(request.startDate());
-        }
-        if(request.endDate() != null) {
-            leaveRequest.setEndDate(request.endDate());
-        }
-        if(request.reason() != null) {
-            leaveRequest.setReason(request.reason());
-        }
-        if(request.employeeId() != null) {
-            leaveRequest.setEmployeeId(request.employeeId());
-        }
-        if(request.type() != null) {
-            leaveRequest.setType(request.type());
-        }
-        if(request.status() != null) {
-            leaveRequest.setStatus(request.status());
-        }
+        mapper.updateEntity(request, leaveRequest);
 
-        return LeaveRequestResponse.from(
+        return mapper.toDto(
                 repository.saveAndFlush(leaveRequest)
         );
     }
 
     public void delete(UUID id) {
-        repository.deleteById(id);
+
+        LeaveRequest leaveRequest = getLeaveRequest(id);
+
+        leaveRequest.setDeleted(true);
+        leaveRequest.setDeletedAt(Instant.now());
     }
 
     public void deleteAllById(Iterable<UUID> ids) {
-        repository.deleteAllById(ids);
+
+        for(UUID id : ids) {
+
+            LeaveRequest leaveRequest = getLeaveRequest(id);
+
+            leaveRequest.setDeleted(true);
+            leaveRequest.setDeletedAt(Instant.now());
+        }
     }
 
     @Transactional(readOnly = true)
     public LeaveRequestResponse findById(UUID id) {
-        return LeaveRequestResponse.from(getLeaveRequest(id));
+        return mapper.toDto(getLeaveRequest(id));
     }
 
     @Transactional(readOnly = true)
@@ -149,7 +149,7 @@ public class LeaveRequestService {
         Page<LeaveRequest> records = repository.findAll(pageable);
 
         return PageResponse.from(
-                records.map(LeaveRequestResponse::from)
+                records.map(mapper::toDto)
         );
     }
 
@@ -158,22 +158,76 @@ public class LeaveRequestService {
     // region جست‌وجو بر اساس کارمند
 
     @Transactional(readOnly = true)
-    public List<LeaveRequest> findAllByEmployeeId(UUID employeeId) {
-        return repository.findAllByEmployeeId(employeeId);
+    public PageResponse<LeaveRequestResponse> findAllByEmployeeId(
+            UUID employeeId,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("employee_id").ascending()
+        );
+
+        Page<LeaveRequest> leaveRequests = repository.findAllByEmployeeId(
+                employeeId,
+                pageable
+        );
+
+        return PageResponse.from(
+                leaveRequests.map(mapper::toDto)
+        );
     }
 
     @Transactional(readOnly = true)
-    public List<LeaveRequest> findAllByEmployeeIdAndStatus(
+    public PageResponse<LeaveRequestResponse> findAllByEmployeeIdAndStatus(
             UUID employeeId,
-            LeaveStatus status) {
-        return repository.findAllByEmployeeIdAndStatus(employeeId, status);
+            LeaveStatus status,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("employee_id").ascending()
+        );
+
+        Page<LeaveRequest> leaveRequests = repository.findAllByEmployeeIdAndStatus(
+                employeeId,
+                status,
+                pageable
+        );
+
+        return PageResponse.from(
+                leaveRequests.map(mapper::toDto)
+        );
     }
 
     @Transactional(readOnly = true)
-    public List<LeaveRequest> findAllByEmployeeIdAndType(
+    public PageResponse<LeaveRequestResponse> findAllByEmployeeIdAndType(
             UUID employeeId,
-            LeaveType type) {
-        return repository.findAllByEmployeeIdAndType(employeeId, type);
+            LeaveType type,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("employee_id").ascending()
+        );
+
+        Page<LeaveRequest> leaveRequests = repository.findAllByEmployeeIdAndType(
+                employeeId,
+                type,
+                pageable
+        );
+
+        return PageResponse.from(
+                leaveRequests.map(mapper::toDto)
+        );
     }
 
     // endregion
@@ -181,20 +235,73 @@ public class LeaveRequestService {
     // region جست‌وجو بر اساس وضعیت و نوع مرخصی
 
     @Transactional(readOnly = true)
-    public List<LeaveRequest> findAllByStatus(LeaveStatus status) {
-        return repository.findAllByStatus(status);
-    }
-
-    @Transactional(readOnly = true)
-    public List<LeaveRequest> findAllByType(LeaveType type) {
-        return repository.findAllByType(type);
-    }
-
-    @Transactional(readOnly = true)
-    public List<LeaveRequest> findAllByStatusAndType(
+    public PageResponse<LeaveRequestResponse> findAllByStatus(
             LeaveStatus status,
-            LeaveType type) {
-        return repository.findAllByStatusAndType(status, type);
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("status").ascending()
+        );
+
+        Page<LeaveRequest> leaveRequests = repository.findAllByStatus(
+                status,
+                pageable
+        );
+
+        return PageResponse.from(
+                leaveRequests.map(mapper::toDto)
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<LeaveRequestResponse> findAllByType(
+            LeaveType type,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("type").ascending()
+        );
+
+        Page<LeaveRequest> leaveRequests = repository.findAllByType(
+                type,
+                pageable
+        );
+
+        return PageResponse.from(
+                leaveRequests.map(mapper::toDto)
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<LeaveRequestResponse> findAllByStatusAndType(
+            LeaveStatus status,
+            LeaveType type,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size
+        );
+
+        Page<LeaveRequest> leaveRequests = repository.findAllByStatusAndType(
+                status,
+                type,
+                pageable
+        );
+
+        return PageResponse.from(
+                leaveRequests.map(mapper::toDto)
+        );
     }
 
     // endregion
@@ -202,29 +309,84 @@ public class LeaveRequestService {
     // region جست‌وجو بر اساس بازه زمانی
 
     @Transactional(readOnly = true)
-    public List<LeaveRequest> findAllByStartDateBetween(
+    public PageResponse<LeaveRequestResponse> findAllByStartDateBetween(
             LocalDate startDate,
-            LocalDate endDate) {
-        return repository.findAllByStartDateBetween(startDate, endDate);
+            LocalDate endDate,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("start_date").descending()
+        );
+
+        Page<LeaveRequest> leaveRequests = repository.findAllByStartDateBetween(
+                startDate,
+                endDate,
+                pageable
+        );
+
+        return PageResponse.from(
+                leaveRequests.map(mapper::toDto)
+        );
     }
 
     @Transactional(readOnly = true)
-    public List<LeaveRequest> findAllByEmployeeIdAndStartDateBetween(
+    public PageResponse<LeaveRequestResponse> findAllByEmployeeIdAndStartDateBetween(
             UUID employeeId,
             LocalDate startDate,
-            LocalDate endDate) {
-        return repository.findAllByEmployeeIdAndStartDateBetween(employeeId, startDate, endDate);
+            LocalDate endDate,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("employee_id").ascending()
+        );
+
+        Page<LeaveRequest> leaveRequests = repository.findAllByEmployeeIdAndStartDateBetween(
+                employeeId,
+                startDate,
+                endDate,
+                pageable
+        );
+
+        return PageResponse.from(
+                leaveRequests.map(mapper::toDto)
+        );
     }
 
     @Transactional(readOnly = true)
-    public List<LeaveRequest> findAllByEmployeeIdAndStatusAndStartDateBetween(
+    public PageResponse<LeaveRequestResponse> findAllByEmployeeIdAndStatusAndStartDateBetween(
             UUID employeeId,
             LeaveStatus status,
             LocalDate startDate,
-            LocalDate endDate) {
-        return repository
-                .findAllByEmployeeIdAndStatusAndStartDateBetween(
-                        employeeId, status, startDate, endDate);
+            LocalDate endDate,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("employee_id").ascending()
+        );
+
+        Page<LeaveRequest> leaveRequests = repository.findAllByEmployeeIdAndStatusAndStartDateBetween(
+                employeeId,
+                status,
+                startDate,
+                endDate,
+                pageable
+        );
+
+        return PageResponse.from(
+                leaveRequests.map(mapper::toDto)
+        );
     }
 
     // endregion
@@ -232,33 +394,84 @@ public class LeaveRequestService {
     // region جست‌وجو بر اساس هم‌پوشانی بازه مرخصی
 
     @Transactional(readOnly = true)
-    public List<LeaveRequest> findAllByStartDateLessThanEqualAndEndDateGreaterThanEqual(
+    public PageResponse<LeaveRequestResponse> findAllByStartDateLessThanEqualAndEndDateGreaterThanEqual(
             LocalDate endDate,
-            LocalDate startDate) {
-        return repository
-                .findAllByStartDateLessThanEqualAndEndDateGreaterThanEqual(
-                        endDate, startDate);
+            LocalDate startDate,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("end_date").descending()
+        );
+
+        Page<LeaveRequest> leaveRequests = repository.findAllByStartDateLessThanEqualAndEndDateGreaterThanEqual(
+                endDate,
+                startDate,
+                pageable
+        );
+
+        return PageResponse.from(
+                leaveRequests.map(mapper::toDto)
+        );
     }
 
     @Transactional(readOnly = true)
-    public List<LeaveRequest> findAllByEmployeeIdAndStartDateLessThanEqualAndEndDateGreaterThanEqual(
+    public PageResponse<LeaveRequestResponse> findAllByEmployeeIdAndStartDateLessThanEqualAndEndDateGreaterThanEqual(
             UUID employeeId,
             LocalDate endDate,
-            LocalDate startDate) {
-        return repository
-                .findAllByEmployeeIdAndStartDateLessThanEqualAndEndDateGreaterThanEqual(
-                        employeeId, endDate, startDate);
+            LocalDate startDate,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("employee_id").ascending()
+        );
+
+        Page<LeaveRequest> leaveRequests = repository.findAllByEmployeeIdAndStartDateLessThanEqualAndEndDateGreaterThanEqual(
+                employeeId,
+                endDate,
+                startDate,
+                pageable
+        );
+
+        return PageResponse.from(
+                leaveRequests.map(mapper::toDto)
+        );
     }
 
     @Transactional(readOnly = true)
-    public List<LeaveRequest> findAllByEmployeeIdAndStatusAndStartDateLessThanEqualAndEndDateGreaterThanEqual(
+    public PageResponse<LeaveRequestResponse> findAllByEmployeeIdAndStatusAndStartDateLessThanEqualAndEndDateGreaterThanEqual(
             UUID employeeId,
             LeaveStatus status,
             LocalDate endDate,
-            LocalDate startDate) {
-        return repository
-                .findAllByEmployeeIdAndStatusAndStartDateLessThanEqualAndEndDateGreaterThanEqual(
-                        employeeId, status, endDate, startDate);
+            LocalDate startDate,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("employee_id").ascending()
+        );
+
+        Page<LeaveRequest> leaveRequests = repository.findAllByEmployeeIdAndStatusAndStartDateLessThanEqualAndEndDateGreaterThanEqual(
+                employeeId,
+                status,
+                endDate,
+                startDate,
+                pageable
+        );
+
+        return PageResponse.from(
+                leaveRequests.map(mapper::toDto)
+        );
     }
 
     // endregion
@@ -269,7 +482,9 @@ public class LeaveRequestService {
     public boolean existsByEmployeeIdAndStartDateLessThanEqualAndEndDateGreaterThanEqual(
             UUID employeeId,
             LocalDate endDate,
-            LocalDate startDate) {
+            LocalDate startDate
+    ) {
+
         return repository
                 .existsByEmployeeIdAndStartDateLessThanEqualAndEndDateGreaterThanEqual(
                         employeeId, endDate, startDate);
@@ -280,7 +495,9 @@ public class LeaveRequestService {
             UUID employeeId,
             LeaveStatus status,
             LocalDate endDate,
-            LocalDate startDate) {
+            LocalDate startDate
+    ) {
+
         return repository
                 .existsByEmployeeIdAndStatusAndStartDateLessThanEqualAndEndDateGreaterThanEqual(
                         employeeId, status, endDate, startDate);
@@ -291,15 +508,51 @@ public class LeaveRequestService {
     // region جست‌وجو بر اساس تأییدکننده
 
     @Transactional(readOnly = true)
-    public List<LeaveRequest> findAllByApprovedByUserId(UUID userId) {
-        return repository.findAllByApprovedByUserId(userId);
+    public PageResponse<LeaveRequestResponse> findAllByApprovedByUserId(
+            UUID userId,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("user_id").ascending()
+        );
+
+        Page<LeaveRequest> leaveRequests = repository.findAllByApprovedByUserId(
+                userId,
+                pageable
+        );
+
+        return PageResponse.from(
+                leaveRequests.map(mapper::toDto)
+        );
     }
 
     @Transactional(readOnly = true)
-    public List<LeaveRequest> findAllByApprovedByUserIdAndStatus(
+    public PageResponse<LeaveRequestResponse> findAllByApprovedByUserIdAndStatus(
             UUID userId,
-            LeaveStatus status) {
-        return repository.findAllByApprovedByUserIdAndStatus(userId, status);
+            LeaveStatus status,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("user_id").ascending()
+        );
+
+        Page<LeaveRequest> leaveRequests = repository.findAllByApprovedByUserIdAndStatus(
+                userId,
+                status,
+                pageable
+        );
+
+        return PageResponse.from(
+                leaveRequests.map(mapper::toDto)
+        );
     }
 
     // endregion
@@ -307,13 +560,47 @@ public class LeaveRequestService {
     // region مرتب‌سازی درخواست‌های مرخصی
 
     @Transactional(readOnly = true)
-    public List<LeaveRequest> findAllByEmployeeIdOrderByStartDateDesc(UUID employeeId) {
-        return repository.findAllByEmployeeIdOrderByStartDateDesc(employeeId);
+    public PageResponse<LeaveRequestResponse> findAllByEmployeeIdOrderByStartDateDesc(
+            UUID employeeId,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("start_date").descending()
+        );
+
+        Page<LeaveRequest> leaveRequests = repository.findAllByEmployeeIdOrderByStartDateDesc(
+                employeeId,
+                pageable
+        );
+
+        return PageResponse.from(
+                leaveRequests.map(mapper::toDto)
+        );
     }
 
     @Transactional(readOnly = true)
-    public List<LeaveRequest> findAllByOrderByStartDateDesc() {
-        return repository.findAllByOrderByStartDateDesc();
+    public PageResponse<LeaveRequestResponse> findAllByOrderByStartDateDesc(
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("start_date").descending()
+        );
+
+        Page<LeaveRequest> leaveRequests = repository.findAllByOrderByStartDateDesc(
+                pageable
+        );
+
+        return PageResponse.from(
+                leaveRequests.map(mapper::toDto)
+        );
     }
 
     // endregion

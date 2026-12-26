@@ -3,14 +3,15 @@ package com.mftplus.hr.attendances.service;
 import com.mftplus.hr.attendances.dto.request.AttendanceRecordPatchRequest;
 import com.mftplus.hr.attendances.dto.request.AttendanceRecordRequest;
 import com.mftplus.hr.attendances.dto.response.AttendanceRecordResponse;
-import com.mftplus.hr.attendances.exception.ShiftAssignmentNotFoundException;
-import com.mftplus.hr.attendances.model.ShiftAssignment;
-import com.mftplus.hr.attendances.repository.ShiftAssignmentRepository;
-import com.mftplus.hr.core.dto.PageResponse;
 import com.mftplus.hr.attendances.enums.AttendanceStatus;
 import com.mftplus.hr.attendances.exception.AttendanceRecordNotFoundException;
+import com.mftplus.hr.attendances.exception.ShiftAssignmentNotFoundException;
+import com.mftplus.hr.attendances.mapper.AttendanceRecordMapper;
 import com.mftplus.hr.attendances.model.AttendanceRecord;
+import com.mftplus.hr.attendances.model.ShiftAssignment;
 import com.mftplus.hr.attendances.repository.AttendanceRecordRepository;
+import com.mftplus.hr.attendances.repository.ShiftAssignmentRepository;
+import com.mftplus.hr.core.dto.PageResponse;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -24,21 +25,14 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * سرویس مدیریت سوابق حضور و غیاب ({@link AttendanceRecord}).
+ * سرویس مدیریت سوابق حضور و غیاب.
  *
- * <p>عملیات ثبت، ویرایش، حذف و بازیابی سوابق ورود، خروج، مدت کارکرد، تأخیر و
- * اضافه‌کاری را فراهم می‌کند. این کلاس بدون حالت (stateless) است و عملیات
- * دیتابیس را به {@link AttendanceRecordRepository} می‌سپارد.
- *
- * <p>مدیریت تراکنش:
- * <ul>
- *   <li>همه متدها به‌صورت پیش‌فرض تراکنشی هستند ({@code @Transactional} روی کلاس).</li>
- *   <li>متدهایی که فقط می‌خوانند و داده‌ای تغییر نمی‌دهند با
- *       {@code @Transactional(readOnly = true)} علامت‌گذاری شده‌اند.</li>
- * </ul>
+ * <p>عملیات ثبت، ویرایش، حذف و بازیابی سوابق حضور و غیاب را فراهم می‌کند.
+ * مدیریت روابط و اعتبارسنجی‌های مرتبط با تخصیص شیفت در این سرویس انجام می‌شود.</p>
  *
  * @author siyavash-afeilyzadeh
  * @see AttendanceRecordRepository
+ * @see AttendanceRecordMapper
  * @see AttendanceRecord
  * @since 1.0.0
  */
@@ -46,19 +40,20 @@ import java.util.UUID;
 @Transactional
 public class AttendanceRecordService {
 
-
     // region زیرساخت
 
     private final AttendanceRecordRepository repository;
-
     private final ShiftAssignmentRepository shiftAssignmentRepository;
+    private final AttendanceRecordMapper mapper;
 
     public AttendanceRecordService(
             AttendanceRecordRepository repository,
-            ShiftAssignmentRepository shiftAssignmentRepository
+            ShiftAssignmentRepository shiftAssignmentRepository,
+            AttendanceRecordMapper mapper
     ) {
         this.repository = repository;
         this.shiftAssignmentRepository = shiftAssignmentRepository;
+        this.mapper = mapper;
     }
 
     // endregion
@@ -67,49 +62,46 @@ public class AttendanceRecordService {
 
     public AttendanceRecordResponse create(AttendanceRecordRequest request) {
 
-        ShiftAssignment shiftAssignment = shiftAssignmentRepository
-                .findById(request.shiftAssignmentId())
-                .orElseThrow(() ->
-                        new ShiftAssignmentNotFoundException(request.shiftAssignmentId())
-                );
+        ShiftAssignment shiftAssignment = getShiftAssignment(
+                request.shiftAssignmentId()
+        );
 
-        if (!shiftAssignment.getEmployeeId().equals(request.employeeId())) {
-            throw new IllegalArgumentException("Shift assignment does not belong to this employee");
-        }
-
-        AttendanceRecord attendanceRecord = new AttendanceRecord(
-                request.workDate(),
-                request.checkIn(),
-                request.checkOut(),
-                request.workedMinutes(),
-                request.lateMinutes(),
-                request.overtimeMinutes(),
-                request.status(),
+        validateEmployeeAssignment(
                 request.employeeId(),
                 shiftAssignment
         );
 
-        return AttendanceRecordResponse.from(
+        AttendanceRecord attendanceRecord = mapper.toEntity(request);
+        attendanceRecord.setShiftAssignment(shiftAssignment);
+
+        return mapper.toDto(
                 repository.saveAndFlush(attendanceRecord)
         );
     }
 
-    public List<AttendanceRecord> saveAll(Iterable<AttendanceRecord> attendanceRecords) {
-        return repository.saveAll(attendanceRecords);
+    public List<AttendanceRecordResponse> saveAll(
+            Iterable<AttendanceRecord> attendanceRecords
+    ) {
+        return mapper.toResponseList(
+                repository.saveAll(attendanceRecords)
+        );
     }
 
-    public AttendanceRecordResponse update(UUID id, AttendanceRecordRequest request) {
+    public AttendanceRecordResponse update(
+            UUID id,
+            AttendanceRecordRequest request
+    ) {
 
         AttendanceRecord attendanceRecord = getAttendanceRecord(id);
 
-        ShiftAssignment shiftAssignment = shiftAssignmentRepository
-                .findById(request.shiftAssignmentId())
-                .orElseThrow(() ->
-                        new ShiftAssignmentNotFoundException(request.shiftAssignmentId())
-                );
-        if (!shiftAssignment.getEmployeeId().equals(request.employeeId())) {
-            throw new IllegalArgumentException("Shift assignment does not belong to this employee");
-        }
+        ShiftAssignment shiftAssignment = getShiftAssignment(
+                request.shiftAssignmentId()
+        );
+
+        validateEmployeeAssignment(
+                request.employeeId(),
+                shiftAssignment
+        );
 
         attendanceRecord.setWorkDate(request.workDate());
         attendanceRecord.setCheckIn(request.checkIn());
@@ -121,74 +113,68 @@ public class AttendanceRecordService {
         attendanceRecord.setEmployeeId(request.employeeId());
         attendanceRecord.setShiftAssignment(shiftAssignment);
 
-        return AttendanceRecordResponse.from(
+        return mapper.toDto(
                 repository.saveAndFlush(attendanceRecord)
         );
     }
 
-    public List<AttendanceRecord> updateAll(Iterable<AttendanceRecord> attendanceRecords) {
-        return repository.saveAll(attendanceRecords);
+    public List<AttendanceRecordResponse> updateAll(
+            Iterable<AttendanceRecord> attendanceRecords
+    ) {
+        return mapper.toResponseList(
+                repository.saveAll(attendanceRecords)
+        );
     }
 
-    public AttendanceRecordResponse patch(UUID id, AttendanceRecordPatchRequest request) {
+    public AttendanceRecordResponse patch(
+            UUID id,
+            AttendanceRecordPatchRequest request
+    ) {
 
         AttendanceRecord attendanceRecord = getAttendanceRecord(id);
 
-        if(request.workDate() != null) {
-            attendanceRecord.setWorkDate(request.workDate());
-        }
-        if(request.checkIn() != null) {
-            attendanceRecord.setCheckIn(request.checkIn());
-        }
-        if(request.checkOut() != null) {
-            attendanceRecord.setCheckOut(request.checkOut());
-        }
-        if(request.workedMinutes() != null) {
-            attendanceRecord.setWorkedMinutes(request.workedMinutes());
-        }
-        if(request.lateMinutes() != null) {
-            attendanceRecord.setLateMinutes(request.lateMinutes());
-        }
-        if(request.overtimeMinutes() != null) {
-            attendanceRecord.setOvertimeMinutes(request.overtimeMinutes());
-        }
-        if(request.status() != null) {
-            attendanceRecord.setStatus(request.status());
-        }
-        if(request.employeeId() != null) {
-            attendanceRecord.setEmployeeId(request.employeeId());
-        }
-        if(request.shiftAssignmentId() != null) {
+        UUID employeeId = request.employeeId() != null
+                ? request.employeeId()
+                : attendanceRecord.getEmployeeId();
 
-            ShiftAssignment shiftAssignment = shiftAssignmentRepository
-                    .findById(request.shiftAssignmentId())
-                    .orElseThrow(() ->
-                            new ShiftAssignmentNotFoundException(request.shiftAssignmentId())
-                    );
+        ShiftAssignment shiftAssignment = request.shiftAssignmentId() != null
+                ? getShiftAssignment(request.shiftAssignmentId())
+                : attendanceRecord.getShiftAssignment();
 
-            if (!shiftAssignment.getEmployeeId().equals(request.employeeId())) {
-                throw new IllegalArgumentException("Shift assignment does not belong to this employee");
-            }
+        validateEmployeeAssignment(employeeId, shiftAssignment);
 
-            attendanceRecord.setShiftAssignment(shiftAssignment);
-        }
+        mapper.updateEntity(request, attendanceRecord);
 
-        return AttendanceRecordResponse.from(
+        attendanceRecord.setEmployeeId(employeeId);
+        attendanceRecord.setShiftAssignment(shiftAssignment);
+
+        return mapper.toDto(
                 repository.saveAndFlush(attendanceRecord)
         );
     }
 
     public void delete(UUID id) {
-        repository.deleteById(id);
+
+        AttendanceRecord attendanceRecord = getAttendanceRecord(id);
+
+        attendanceRecord.setDeleted(true);
+        attendanceRecord.setDeletedAt(Instant.now());
     }
 
     public void deleteAllById(Iterable<UUID> ids) {
-        repository.deleteAllById(ids);
+
+        for (UUID id : ids) {
+
+            AttendanceRecord attendanceRecord = getAttendanceRecord(id);
+
+            attendanceRecord.setDeleted(true);
+            attendanceRecord.setDeletedAt(Instant.now());
+        }
     }
 
     @Transactional(readOnly = true)
     public AttendanceRecordResponse findById(UUID id) {
-        return AttendanceRecordResponse.from(getAttendanceRecord(id));
+        return mapper.toDto(getAttendanceRecord(id));
     }
 
     @Transactional(readOnly = true)
@@ -203,7 +189,7 @@ public class AttendanceRecordService {
         Page<AttendanceRecord> records = repository.findAll(pageable);
 
         return PageResponse.from(
-                records.map(AttendanceRecordResponse::from)
+                records.map(mapper::toDto)
         );
     }
 
@@ -212,15 +198,51 @@ public class AttendanceRecordService {
     // region جست‌وجو بر اساس تاریخ
 
     @Transactional(readOnly = true)
-    public List<AttendanceRecord> findAllByWorkDate(LocalDate date) {
-        return repository.findAllByWorkDate(date);
+    public PageResponse<AttendanceRecordResponse> findAllByWorkDate(
+            LocalDate date,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("workDate").ascending()
+        );
+
+        Page<AttendanceRecord> records = repository.findAllByWorkDate(
+                date,
+                pageable
+        );
+
+        return PageResponse.from(
+                records.map(mapper::toDto)
+        );
     }
 
     @Transactional(readOnly = true)
-    public List<AttendanceRecord> findAllByWorkDateBetween(
+    public PageResponse<AttendanceRecordResponse> findAllByWorkDateBetween(
             LocalDate startDate,
-            LocalDate endDate) {
-        return repository.findAllByWorkDateBetween(startDate, endDate);
+            LocalDate endDate,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("workDate").ascending()
+        );
+
+        Page<AttendanceRecord> records = repository.findAllByWorkDateBetween(
+                startDate,
+                endDate,
+                pageable
+        );
+
+        return PageResponse.from(
+                records.map(mapper::toDto)
+        );
     }
 
     // endregion
@@ -228,66 +250,211 @@ public class AttendanceRecordService {
     // region جست‌وجو بر اساس زمان ورود و خروج
 
     @Transactional(readOnly = true)
-    public List<AttendanceRecord> findAllByWorkDateAndCheckInBefore(
+    public PageResponse<AttendanceRecordResponse> findAllByWorkDateAndCheckInBefore(
             LocalDate date,
-            Instant time) {
-        return repository.findAllByWorkDateAndCheckInBefore(date, time);
+            Instant time,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("workDate").ascending()
+        );
+
+        Page<AttendanceRecord> records = repository.findAllByWorkDateAndCheckInBefore(
+                date,
+                time,
+                pageable
+        );
+
+        return PageResponse.from(
+                records.map(mapper::toDto)
+        );
     }
 
     @Transactional(readOnly = true)
-    public List<AttendanceRecord> findAllByWorkDateAndCheckInAfter(
+    public PageResponse<AttendanceRecordResponse> findAllByWorkDateAndCheckInAfter(
             LocalDate date,
-            Instant time) {
-        return repository.findAllByWorkDateAndCheckInAfter(date, time);
+            Instant time,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("workDate").ascending()
+        );
+
+        Page<AttendanceRecord> records = repository.findAllByWorkDateAndCheckInAfter(
+                date,
+                time,
+                pageable
+        );
+
+        return PageResponse.from(
+                records.map(mapper::toDto)
+        );
     }
 
     @Transactional(readOnly = true)
-    public List<AttendanceRecord> findAllByWorkDateBetweenAndCheckInBefore(
+    public PageResponse<AttendanceRecordResponse> findAllByWorkDateBetweenAndCheckInBefore(
             LocalDate startDate,
             LocalDate endDate,
-            Instant time) {
-        return repository
-                .findAllByWorkDateBetweenAndCheckInBefore(
-                        startDate, endDate, time);
+            Instant time,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("workDate").ascending()
+        );
+
+        Page<AttendanceRecord> records = repository.findAllByWorkDateBetweenAndCheckInBefore(
+                startDate,
+                endDate,
+                time,
+                pageable
+        );
+
+        return PageResponse.from(
+                records.map(mapper::toDto)
+        );
     }
 
     @Transactional(readOnly = true)
-    public List<AttendanceRecord> findAllByWorkDateBetweenAndCheckInAfter(
+    public PageResponse<AttendanceRecordResponse> findAllByWorkDateBetweenAndCheckInAfter(
             LocalDate startDate,
             LocalDate endDate,
-            Instant time) {
-        return repository.findAllByWorkDateBetweenAndCheckInAfter(
-                startDate, endDate, time);
+            Instant time,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("workDate").ascending()
+        );
+
+        Page<AttendanceRecord> records = repository.findAllByWorkDateBetweenAndCheckInAfter(
+                startDate,
+                endDate,
+                time,
+                pageable
+        );
+
+        return PageResponse.from(
+                records.map(mapper::toDto)
+        );
     }
 
     @Transactional(readOnly = true)
-    public List<AttendanceRecord> findAllByWorkDateAndCheckOutBefore(
+    public PageResponse<AttendanceRecordResponse> findAllByWorkDateAndCheckOutBefore(
             LocalDate date,
-            Instant time) {
-        return repository.findAllByWorkDateAndCheckOutBefore(date, time);
+            Instant time,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("workDate").ascending()
+        );
+
+        Page<AttendanceRecord> records = repository.findAllByWorkDateAndCheckOutBefore(
+                date,
+                time,
+                pageable
+        );
+
+        return PageResponse.from(
+                records.map(mapper::toDto)
+        );
     }
 
     @Transactional(readOnly = true)
-    public List<AttendanceRecord> findAllByWorkDateAndCheckOutAfter(
+    public PageResponse<AttendanceRecordResponse> findAllByWorkDateAndCheckOutAfter(
             LocalDate date,
-            Instant time) {
-        return repository.findAllByWorkDateAndCheckOutAfter(date, time);
+            Instant time,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("workDate").ascending()
+        );
+
+        Page<AttendanceRecord> records = repository.findAllByWorkDateAndCheckOutAfter(
+                date,
+                time,
+                pageable
+        );
+
+        return PageResponse.from(
+                records.map(mapper::toDto)
+        );
     }
 
     @Transactional(readOnly = true)
-    public List<AttendanceRecord> findAllByWorkDateBetweenAndCheckOutBefore(
+    public PageResponse<AttendanceRecordResponse> findAllByWorkDateBetweenAndCheckOutBefore(
             LocalDate startDate,
             LocalDate endDate,
-            Instant time) {
-        return repository.findAllByWorkDateBetweenAndCheckOutBefore(startDate, endDate, time);
+            Instant time,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("workDate").ascending()
+        );
+
+        Page<AttendanceRecord> records = repository.findAllByWorkDateBetweenAndCheckOutBefore(
+                startDate,
+                endDate,
+                time,
+                pageable
+        );
+
+        return PageResponse.from(
+                records.map(mapper::toDto)
+        );
     }
 
     @Transactional(readOnly = true)
-    public List<AttendanceRecord> findAllByWorkDateBetweenAndCheckOutAfter(
+    public PageResponse<AttendanceRecordResponse> findAllByWorkDateBetweenAndCheckOutAfter(
             LocalDate startDate,
             LocalDate endDate,
-            Instant time) {
-        return repository.findAllByWorkDateBetweenAndCheckOutAfter(startDate, endDate, time);
+            Instant time,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("workDate").ascending()
+        );
+
+        Page<AttendanceRecord> records = repository.findAllByWorkDateBetweenAndCheckOutAfter(
+                startDate,
+                endDate,
+                time,
+                pageable
+        );
+
+        return PageResponse.from(
+                records.map(mapper::toDto)
+        );
     }
 
     // endregion
@@ -295,29 +462,81 @@ public class AttendanceRecordService {
     // region جست‌وجو بر اساس کارمند
 
     @Transactional(readOnly = true)
-    public List<AttendanceRecord> findAllByEmployeeIdAndWorkDate(
+    public PageResponse<AttendanceRecordResponse> findAllByEmployeeIdAndWorkDate(
             UUID employeeId,
-            LocalDate date) {
-        return repository.findAllByEmployeeIdAndWorkDate(employeeId, date);
+            LocalDate date,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("workDate").ascending()
+        );
+
+        Page<AttendanceRecord> records = repository.findAllByEmployeeIdAndWorkDate(
+                employeeId,
+                date,
+                pageable
+        );
+
+        return PageResponse.from(
+                records.map(mapper::toDto)
+        );
     }
 
     @Transactional(readOnly = true)
-    public List<AttendanceRecord> findAllByEmployeeIdAndWorkDateBetween(
+    public PageResponse<AttendanceRecordResponse> findAllByEmployeeIdAndWorkDateBetween(
             UUID employeeId,
             LocalDate startDate,
-            LocalDate endDate) {
-        return repository.findAllByEmployeeIdAndWorkDateBetween(employeeId, startDate, endDate);
+            LocalDate endDate,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("workDate").ascending()
+        );
+
+        Page<AttendanceRecord> records = repository.findAllByEmployeeIdAndWorkDateBetween(
+                employeeId,
+                startDate,
+                endDate,
+                pageable
+        );
+
+        return PageResponse.from(
+                records.map(mapper::toDto)
+        );
     }
 
     @Transactional(readOnly = true)
-    public List<AttendanceRecord> findAllByEmployeeIdOrderByWorkDateDesc(UUID employeeId) {
-        return repository.findAllByEmployeeIdOrderByWorkDateDesc(employeeId);
+    public PageResponse<AttendanceRecordResponse> findAllByEmployeeIdOrderByWorkDateDesc(
+            UUID employeeId,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(page, size);
+
+        Page<AttendanceRecord> records = repository.findAllByEmployeeIdOrderByWorkDateDesc(
+                employeeId,
+                pageable
+        );
+
+        return PageResponse.from(
+                records.map(mapper::toDto)
+        );
     }
 
     @Transactional(readOnly = true)
     public boolean existsByEmployeeIdAndWorkDate(
             UUID employeeId,
-            LocalDate date) {
+            LocalDate date
+    ) {
         return repository.existsByEmployeeIdAndWorkDate(employeeId, date);
     }
 
@@ -326,83 +545,227 @@ public class AttendanceRecordService {
     // region جست‌وجوی زمان ورود و خروج یک کارمند
 
     @Transactional(readOnly = true)
-    public List<AttendanceRecord> findAllByEmployeeIdAndWorkDateAndCheckInBefore(
+    public PageResponse<AttendanceRecordResponse> findAllByEmployeeIdAndWorkDateAndCheckInBefore(
             UUID employeeId,
             LocalDate date,
-            Instant time) {
-        return repository
-                .findAllByEmployeeIdAndWorkDateAndCheckInBefore(
-                        employeeId, date, time);
+            Instant time,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("workDate").ascending()
+        );
+
+        Page<AttendanceRecord> records = repository.findAllByEmployeeIdAndWorkDateAndCheckInBefore(
+                employeeId,
+                date,
+                time,
+                pageable
+        );
+
+        return PageResponse.from(
+                records.map(mapper::toDto)
+        );
     }
 
     @Transactional(readOnly = true)
-    public List<AttendanceRecord> findAllByEmployeeIdAndWorkDateAndCheckInAfter(
+    public PageResponse<AttendanceRecordResponse> findAllByEmployeeIdAndWorkDateAndCheckInAfter(
             UUID employeeId,
             LocalDate date,
-            Instant time) {
-        return repository
-                .findAllByEmployeeIdAndWorkDateAndCheckInAfter(
-                        employeeId, date, time);
+            Instant time,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("workDate").ascending()
+        );
+
+        Page<AttendanceRecord> records = repository.findAllByEmployeeIdAndWorkDateAndCheckInAfter(
+                employeeId,
+                date,
+                time,
+                pageable
+        );
+
+        return PageResponse.from(
+                records.map(mapper::toDto)
+        );
     }
 
     @Transactional(readOnly = true)
-    public List<AttendanceRecord> findAllByEmployeeIdAndWorkDateBetweenAndCheckInBefore(
+    public PageResponse<AttendanceRecordResponse> findAllByEmployeeIdAndWorkDateBetweenAndCheckInBefore(
             UUID employeeId,
             LocalDate startDate,
             LocalDate endDate,
-            Instant time) {
-        return repository
-                .findAllByEmployeeIdAndWorkDateBetweenAndCheckInBefore(
-                        employeeId, startDate, endDate, time);
+            Instant time,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("workDate").ascending()
+        );
+
+        Page<AttendanceRecord> records = repository.findAllByEmployeeIdAndWorkDateBetweenAndCheckInBefore(
+                employeeId,
+                startDate,
+                endDate,
+                time,
+                pageable
+        );
+
+        return PageResponse.from(
+                records.map(mapper::toDto)
+        );
     }
 
     @Transactional(readOnly = true)
-    public List<AttendanceRecord> findAllByEmployeeIdAndWorkDateBetweenAndCheckInAfter(
+    public PageResponse<AttendanceRecordResponse> findAllByEmployeeIdAndWorkDateBetweenAndCheckInAfter(
             UUID employeeId,
             LocalDate startDate,
             LocalDate endDate,
-            Instant time) {
-        return repository
-                .findAllByEmployeeIdAndWorkDateBetweenAndCheckInAfter(
-                        employeeId, startDate, endDate, time);
+            Instant time,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("workDate").ascending()
+        );
+
+        Page<AttendanceRecord> records = repository.findAllByEmployeeIdAndWorkDateBetweenAndCheckInAfter(
+                employeeId,
+                startDate,
+                endDate,
+                time,
+                pageable
+        );
+
+        return PageResponse.from(
+                records.map(mapper::toDto)
+        );
     }
 
     @Transactional(readOnly = true)
-    public List<AttendanceRecord> findAllByEmployeeIdAndWorkDateAndCheckOutBefore(
+    public PageResponse<AttendanceRecordResponse> findAllByEmployeeIdAndWorkDateAndCheckOutBefore(
             UUID employeeId,
             LocalDate date,
-            Instant time) {
-        return repository.findAllByEmployeeIdAndWorkDateAndCheckOutBefore(employeeId, date, time);
+            Instant time,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("workDate").ascending()
+        );
+
+        Page<AttendanceRecord> records = repository.findAllByEmployeeIdAndWorkDateAndCheckOutBefore(
+                employeeId,
+                date,
+                time,
+                pageable
+        );
+
+        return PageResponse.from(
+                records.map(mapper::toDto)
+        );
     }
 
     @Transactional(readOnly = true)
-    public List<AttendanceRecord> findAllByEmployeeIdAndWorkDateAndCheckOutAfter(
+    public PageResponse<AttendanceRecordResponse> findAllByEmployeeIdAndWorkDateAndCheckOutAfter(
             UUID employeeId,
             LocalDate date,
-            Instant time) {
-        return repository.findAllByEmployeeIdAndWorkDateAndCheckOutAfter(employeeId, date, time);
+            Instant time,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("workDate").ascending()
+        );
+
+        Page<AttendanceRecord> records = repository.findAllByEmployeeIdAndWorkDateAndCheckOutAfter(
+                employeeId,
+                date,
+                time,
+                pageable
+        );
+
+        return PageResponse.from(
+                records.map(mapper::toDto)
+        );
     }
 
     @Transactional(readOnly = true)
-    public List<AttendanceRecord> findAllByEmployeeIdAndWorkDateBetweenAndCheckOutBefore(
+    public PageResponse<AttendanceRecordResponse> findAllByEmployeeIdAndWorkDateBetweenAndCheckOutBefore(
             UUID employeeId,
             LocalDate startDate,
             LocalDate endDate,
-            Instant time) {
-        return repository
-                .findAllByEmployeeIdAndWorkDateBetweenAndCheckOutBefore(
-                        employeeId, startDate, endDate, time);
+            Instant time,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("workDate").ascending()
+        );
+
+        Page<AttendanceRecord> records = repository.findAllByEmployeeIdAndWorkDateBetweenAndCheckOutBefore(
+                employeeId,
+                startDate,
+                endDate,
+                time,
+                pageable
+        );
+
+        return PageResponse.from(
+                records.map(mapper::toDto)
+        );
     }
 
     @Transactional(readOnly = true)
-    public List<AttendanceRecord> findAllByEmployeeIdAndWorkDateBetweenAndCheckOutAfter(
+    public PageResponse<AttendanceRecordResponse> findAllByEmployeeIdAndWorkDateBetweenAndCheckOutAfter(
             UUID employeeId,
             LocalDate startDate,
             LocalDate endDate,
-            Instant time) {
-        return repository
-                .findAllByEmployeeIdAndWorkDateBetweenAndCheckOutAfter(
-                        employeeId, startDate, endDate, time);
+            Instant time,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("workDate").ascending()
+        );
+
+        Page<AttendanceRecord> records = repository.findAllByEmployeeIdAndWorkDateBetweenAndCheckOutAfter(
+                employeeId,
+                startDate,
+                endDate,
+                time,
+                pageable
+        );
+
+        return PageResponse.from(
+                records.map(mapper::toDto)
+        );
     }
 
     // endregion
@@ -410,30 +773,103 @@ public class AttendanceRecordService {
     // region جست‌وجو بر اساس وضعیت حضور و غیاب
 
     @Transactional(readOnly = true)
-    public List<AttendanceRecord> findAllByStatus(AttendanceStatus status) {
-        return repository.findAllByStatus(status);
-    }
-
-    @Transactional(readOnly = true)
-    public List<AttendanceRecord> findAllByEmployeeIdAndStatus(
-            UUID employeeId,
-            AttendanceStatus status) {
-        return repository.findAllByEmployeeIdAndStatus(employeeId, status);
-    }
-
-    @Transactional(readOnly = true)
-    public List<AttendanceRecord> findAllByStatusAndWorkDate(
+    public PageResponse<AttendanceRecordResponse> findAllByStatus(
             AttendanceStatus status,
-            LocalDate date) {
-        return repository.findAllByStatusAndWorkDate(status, date);
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("workDate").ascending()
+        );
+
+        Page<AttendanceRecord> records = repository.findAllByStatus(
+                status,
+                pageable
+        );
+
+        return PageResponse.from(
+                records.map(mapper::toDto)
+        );
     }
 
     @Transactional(readOnly = true)
-    public List<AttendanceRecord> findAllByStatusAndWorkDateBetween(
+    public PageResponse<AttendanceRecordResponse> findAllByEmployeeIdAndStatus(
+            UUID employeeId,
+            AttendanceStatus status,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("workDate").ascending()
+        );
+
+        Page<AttendanceRecord> records = repository.findAllByEmployeeIdAndStatus(
+                employeeId,
+                status,
+                pageable
+        );
+
+        return PageResponse.from(
+                records.map(mapper::toDto)
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<AttendanceRecordResponse> findAllByStatusAndWorkDate(
+            AttendanceStatus status,
+            LocalDate date,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("workDate").ascending()
+        );
+
+        Page<AttendanceRecord> records = repository.findAllByStatusAndWorkDate(
+                status,
+                date,
+                pageable
+        );
+
+        return PageResponse.from(
+                records.map(mapper::toDto)
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<AttendanceRecordResponse> findAllByStatusAndWorkDateBetween(
             AttendanceStatus status,
             LocalDate startDate,
-            LocalDate endDate) {
-        return repository.findAllByStatusAndWorkDateBetween(status, startDate, endDate);
+            LocalDate endDate,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("workDate").ascending()
+        );
+
+        Page<AttendanceRecord> records = repository.findAllByStatusAndWorkDateBetween(
+                status,
+                startDate,
+                endDate,
+                pageable
+        );
+
+        return PageResponse.from(
+                records.map(mapper::toDto)
+        );
     }
 
     // endregion
@@ -441,25 +877,91 @@ public class AttendanceRecordService {
     // region جست‌وجو بر اساس تخصیص شیفت
 
     @Transactional(readOnly = true)
-    public List<AttendanceRecord> findAllByShiftAssignmentIsNull() {
-        return repository.findAllByShiftAssignmentIsNull();
+    public PageResponse<AttendanceRecordResponse> findAllByShiftAssignmentIsNull(
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(page, size);
+
+        Page<AttendanceRecord> records = repository.findAllByShiftAssignmentIsNull(
+                pageable
+        );
+
+        return PageResponse.from(
+                records.map(mapper::toDto)
+        );
     }
 
     @Transactional(readOnly = true)
-    public List<AttendanceRecord> findAllByShiftAssignmentId(UUID shiftAssignmentId) {
-        return repository.findAllByShiftAssignmentId(shiftAssignmentId);
+    public PageResponse<AttendanceRecordResponse> findAllByShiftAssignmentId(
+            UUID shiftAssignmentId,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("workDate").ascending()
+        );
+
+        Page<AttendanceRecord> records = repository.findAllByShiftAssignmentId(
+                shiftAssignmentId,
+                pageable
+        );
+
+        return PageResponse.from(
+                records.map(mapper::toDto)
+        );
     }
 
     @Transactional(readOnly = true)
-    public List<AttendanceRecord> findAllByEmployeeIdAndShiftAssignmentId(
+    public PageResponse<AttendanceRecordResponse> findAllByEmployeeIdAndShiftAssignmentId(
             UUID employeeId,
-            UUID shiftAssignmentId) {
-        return repository.findAllByEmployeeIdAndShiftAssignmentId(employeeId, shiftAssignmentId);
+            UUID shiftAssignmentId,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("workDate").ascending()
+        );
+
+        Page<AttendanceRecord> records = repository.findAllByEmployeeIdAndShiftAssignmentId(
+                employeeId,
+                shiftAssignmentId,
+                pageable
+        );
+
+        return PageResponse.from(
+                records.map(mapper::toDto)
+        );
     }
 
     @Transactional(readOnly = true)
-    public List<AttendanceRecord> findAllByEmployeeIdAndShiftAssignmentIsNull(UUID employeeId) {
-        return repository.findAllByEmployeeIdAndShiftAssignmentIsNull(employeeId);
+    public PageResponse<AttendanceRecordResponse> findAllByEmployeeIdAndShiftAssignmentIsNull(
+            UUID employeeId,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("workDate").ascending()
+        );
+
+        Page<AttendanceRecord> records = repository.findAllByEmployeeIdAndShiftAssignmentIsNull(
+                employeeId,
+                pageable
+        );
+
+        return PageResponse.from(
+                records.map(mapper::toDto)
+        );
     }
 
     // endregion
@@ -467,43 +969,153 @@ public class AttendanceRecordService {
     // region جست‌وجو بر اساس تأخیر و اضافه‌کاری
 
     @Transactional(readOnly = true)
-    public List<AttendanceRecord> findAllByLateMinutesGreaterThan(Integer minutes) {
-        return repository.findAllByLateMinutesGreaterThan(minutes);
+    public PageResponse<AttendanceRecordResponse> findAllByLateMinutesGreaterThan(
+            Integer minutes,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("workDate").ascending()
+        );
+
+        Page<AttendanceRecord> records = repository.findAllByLateMinutesGreaterThan(
+                minutes,
+                pageable
+        );
+
+        return PageResponse.from(
+                records.map(mapper::toDto)
+        );
     }
 
     @Transactional(readOnly = true)
-    public List<AttendanceRecord> findAllByWorkDateBetweenAndLateMinutesGreaterThan(
+    public PageResponse<AttendanceRecordResponse> findAllByWorkDateBetweenAndLateMinutesGreaterThan(
             LocalDate startDate,
             LocalDate endDate,
-            Integer minutes) {
-        return repository.findAllByWorkDateBetweenAndLateMinutesGreaterThan(startDate, endDate, minutes);
+            Integer minutes,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("workDate").ascending()
+        );
+
+        Page<AttendanceRecord> records = repository.findAllByWorkDateBetweenAndLateMinutesGreaterThan(
+                startDate,
+                endDate,
+                minutes,
+                pageable
+        );
+
+        return PageResponse.from(
+                records.map(mapper::toDto)
+        );
     }
 
     @Transactional(readOnly = true)
-    public List<AttendanceRecord> findAllByEmployeeIdAndLateMinutesGreaterThan(
+    public PageResponse<AttendanceRecordResponse> findAllByEmployeeIdAndLateMinutesGreaterThan(
             UUID employeeId,
-            Integer minutes) {
-        return repository.findAllByEmployeeIdAndLateMinutesGreaterThan(employeeId, minutes);
+            Integer minutes,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("workDate").ascending()
+        );
+
+        Page<AttendanceRecord> records = repository.findAllByEmployeeIdAndLateMinutesGreaterThan(
+                employeeId,
+                minutes,
+                pageable
+        );
+
+        return PageResponse.from(
+                records.map(mapper::toDto)
+        );
     }
 
     @Transactional(readOnly = true)
-    public List<AttendanceRecord> findAllByOvertimeMinutesGreaterThan(Integer minutes) {
-        return repository.findAllByOvertimeMinutesGreaterThan(minutes);
+    public PageResponse<AttendanceRecordResponse> findAllByOvertimeMinutesGreaterThan(
+            Integer minutes,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("workDate").ascending()
+        );
+
+        Page<AttendanceRecord> records = repository.findAllByOvertimeMinutesGreaterThan(
+                minutes,
+                pageable
+        );
+
+        return PageResponse.from(
+                records.map(mapper::toDto)
+        );
     }
 
     @Transactional(readOnly = true)
-    public List<AttendanceRecord> findAllByWorkDateBetweenAndOvertimeMinutesGreaterThan(
+    public PageResponse<AttendanceRecordResponse> findAllByWorkDateBetweenAndOvertimeMinutesGreaterThan(
             LocalDate startDate,
             LocalDate endDate,
-            Integer minutes) {
-        return repository.findAllByWorkDateBetweenAndOvertimeMinutesGreaterThan(startDate, endDate, minutes);
+            Integer minutes,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("workDate").ascending()
+        );
+
+        Page<AttendanceRecord> records = repository.findAllByWorkDateBetweenAndOvertimeMinutesGreaterThan(
+                startDate,
+                endDate,
+                minutes,
+                pageable
+        );
+
+        return PageResponse.from(
+                records.map(mapper::toDto)
+        );
     }
 
     @Transactional(readOnly = true)
-    public List<AttendanceRecord> findAllByEmployeeIdAndOvertimeMinutesGreaterThan(
+    public PageResponse<AttendanceRecordResponse> findAllByEmployeeIdAndOvertimeMinutesGreaterThan(
             UUID employeeId,
-            Integer minutes) {
-        return repository.findAllByEmployeeIdAndOvertimeMinutesGreaterThan(employeeId, minutes);
+            Integer minutes,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("workDate").ascending()
+        );
+
+        Page<AttendanceRecord> records = repository.findAllByEmployeeIdAndOvertimeMinutesGreaterThan(
+                employeeId,
+                minutes,
+                pageable
+        );
+
+        return PageResponse.from(
+                records.map(mapper::toDto)
+        );
     }
 
     // endregion
@@ -511,27 +1123,87 @@ public class AttendanceRecordService {
     // region شناسایی سوابق تردد ناقص
 
     @Transactional(readOnly = true)
-    public List<AttendanceRecord> findAllByCheckInIsNull() {
-        return repository.findAllByCheckInIsNull();
+    public PageResponse<AttendanceRecordResponse> findAllByCheckInIsNull(
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(page, size);
+
+        Page<AttendanceRecord> records = repository.findAllByCheckInIsNull(
+                pageable
+        );
+
+        return PageResponse.from(
+                records.map(mapper::toDto)
+        );
     }
 
     @Transactional(readOnly = true)
-    public List<AttendanceRecord> findAllByWorkDateBetweenAndCheckInIsNull(
+    public PageResponse<AttendanceRecordResponse> findAllByWorkDateBetweenAndCheckInIsNull(
             LocalDate startDate,
-            LocalDate endDate) {
-        return repository.findAllByWorkDateBetweenAndCheckInIsNull(startDate, endDate);
+            LocalDate endDate,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("workDate").ascending()
+        );
+
+        Page<AttendanceRecord> records = repository.findAllByWorkDateBetweenAndCheckInIsNull(
+                startDate,
+                endDate,
+                pageable
+        );
+
+        return PageResponse.from(
+                records.map(mapper::toDto)
+        );
     }
 
     @Transactional(readOnly = true)
-    public List<AttendanceRecord> findAllByCheckOutIsNull() {
-        return repository.findAllByCheckOutIsNull();
+    public PageResponse<AttendanceRecordResponse> findAllByCheckOutIsNull(
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(page, size);
+
+        Page<AttendanceRecord> records = repository.findAllByCheckOutIsNull(
+                pageable
+        );
+
+        return PageResponse.from(
+                records.map(mapper::toDto)
+        );
     }
 
     @Transactional(readOnly = true)
-    public List<AttendanceRecord> findAllByWorkDateBetweenAndCheckOutIsNull(
+    public PageResponse<AttendanceRecordResponse> findAllByWorkDateBetweenAndCheckOutIsNull(
             LocalDate startDate,
-            LocalDate endDate) {
-        return repository.findAllByWorkDateBetweenAndCheckOutIsNull(startDate, endDate);
+            LocalDate endDate,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("workDate").ascending()
+        );
+
+        Page<AttendanceRecord> records = repository.findAllByWorkDateBetweenAndCheckOutIsNull(
+                startDate,
+                endDate,
+                pageable
+        );
+
+        return PageResponse.from(
+                records.map(mapper::toDto)
+        );
     }
 
     // endregion
@@ -540,11 +1212,42 @@ public class AttendanceRecordService {
 
     private AttendanceRecord getAttendanceRecord(UUID id) {
 
-        return repository.findById(id)
-                .orElseThrow(
-                        () -> new AttendanceRecordNotFoundException(id)
+        AttendanceRecord attendanceRecord = repository.findById(id)
+                .orElseThrow(() ->
+                        new AttendanceRecordNotFoundException(id)
                 );
+
+        if (attendanceRecord.isDeleted()) {
+            throw new AttendanceRecordNotFoundException(id);
+        }
+
+        return attendanceRecord;
+    }
+
+    private ShiftAssignment getShiftAssignment(UUID id) {
+        ShiftAssignment shiftAssignment = shiftAssignmentRepository.findById(id)
+                .orElseThrow(() ->
+                        new ShiftAssignmentNotFoundException(id)
+                );
+
+        if (shiftAssignment.isDeleted()) {
+            throw new ShiftAssignmentNotFoundException(id);
+        }
+
+        return shiftAssignment;
+    }
+
+    private void validateEmployeeAssignment(
+            UUID employeeId,
+            ShiftAssignment shiftAssignment
+    ) {
+        if (!shiftAssignment.getEmployeeId().equals(employeeId)) {
+            throw new IllegalArgumentException(
+                    "Shift assignment does not belong to this employee"
+            );
+        }
     }
 
     // endregion
+
 }
