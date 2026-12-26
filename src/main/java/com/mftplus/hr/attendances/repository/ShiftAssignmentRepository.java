@@ -1,25 +1,22 @@
 package com.mftplus.hr.attendances.repository;
 
 import com.mftplus.hr.attendances.model.ShiftAssignment;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
-import java.util.List;
 import java.util.UUID;
 
 /**
- * مخزن دسترسی و مدیریت تخصیص شیفت‌های کاری به کارکنان ({@link ShiftAssignment}).
+ * مخزن دسترسی و مدیریت تخصیص شیفت‌های کاری به کارکنان.
  *
- * <p>قواعد مشترک همه متدهای جست‌وجو در این مخزن:
- * <ul>
- *   <li>{@code Between} هر دو سر بازه را شامل می‌شود (بازه بسته).</li>
- *   <li>متدهایی که {@link List} برمی‌گردانند، در صورت نبودن نتیجه لیست خالی
- *       برمی‌گردانند، نه {@code null}.</li>
- *   <li>پارامترها باید غیر {@code null} باشند.</li>
- * </ul>
+ * <p>امکان جست‌وجو و بازیابی تخصیص شیفت‌ها را بر اساس کارمند،
+ * تاریخ، شیفت و وضعیت ثبت حضور و غیاب فراهم می‌کند.</p>
  *
  * @author siyavash-afeilyzadeh
+ * @see ShiftAssignment
  * @since 1.0.0
  */
 @Repository
@@ -27,36 +24,53 @@ public interface ShiftAssignmentRepository extends JpaRepository<ShiftAssignment
 
     // region جست‌وجو بر اساس کارمند
 
-    List<ShiftAssignment> findAllByEmployeeId(UUID employeeId);
+    Page<ShiftAssignment> findAllByEmployeeId(
+            UUID employeeId,
+            Pageable pageable
+    );
 
-    List<ShiftAssignment> findAllByEmployeeIdAndWorkDateBetween(
+    Page<ShiftAssignment> findAllByEmployeeIdAndWorkDateBetween(
             UUID employeeId,
             LocalDate startDate,
-            LocalDate endDate);
+            LocalDate endDate,
+            Pageable pageable
+    );
 
-    List<ShiftAssignment> findAllByEmployeeIdAndWorkDate(
+    Page<ShiftAssignment> findAllByEmployeeIdAndWorkDate(
             UUID employeeId,
-            LocalDate workDate);
+            LocalDate workDate,
+            Pageable pageable
+    );
 
     // endregion
 
     // region جست‌وجو بر اساس تاریخ
 
-    List<ShiftAssignment> findAllByWorkDate(LocalDate workDate);
+    Page<ShiftAssignment> findAllByWorkDate(
+            LocalDate workDate,
+            Pageable pageable
+    );
 
-    List<ShiftAssignment> findAllByWorkDateBetween(
+    Page<ShiftAssignment> findAllByWorkDateBetween(
             LocalDate startDate,
-            LocalDate endDate);
+            LocalDate endDate,
+            Pageable pageable
+    );
 
     // endregion
 
     // region جست‌وجو بر اساس شیفت
 
-    List<ShiftAssignment> findAllByShiftId(UUID shiftId);
-
-    List<ShiftAssignment> findAllByShiftIdAndWorkDate(
+    Page<ShiftAssignment> findAllByShiftId(
             UUID shiftId,
-            LocalDate workDate);
+            Pageable pageable
+    );
+
+    Page<ShiftAssignment> findAllByShiftIdAndWorkDate(
+            UUID shiftId,
+            LocalDate workDate,
+            Pageable pageable
+    );
 
     // endregion
 
@@ -64,20 +78,23 @@ public interface ShiftAssignmentRepository extends JpaRepository<ShiftAssignment
 
     boolean existsByEmployeeIdAndWorkDate(
             UUID employeeId,
-            LocalDate workDate);
+            LocalDate workDate
+    );
 
     boolean existsByEmployeeIdAndWorkDateAndShiftId(
             UUID employeeId,
             LocalDate workDate,
-            UUID shiftId);
+            UUID shiftId
+    );
 
     // endregion
 
     // region جست‌وجو بر اساس حضور و غیاب
 
-    List<ShiftAssignment> findAllByAttendanceRecordIsNotNull();
+    Page<ShiftAssignment> findAllByAttendanceRecordIsNotNull(Pageable pageable);
 
-    List<ShiftAssignment> findAllByAttendanceRecordIsNull();
+    Page<ShiftAssignment> findAllByAttendanceRecordIsNull(Pageable pageable);
 
     // endregion
+
 }

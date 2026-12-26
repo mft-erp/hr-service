@@ -2,31 +2,24 @@ package com.mftplus.hr.attendances.repository;
 
 import com.mftplus.hr.attendances.enums.AttendanceStatus;
 import com.mftplus.hr.attendances.model.AttendanceRecord;
-import com.mftplus.hr.attendances.model.ShiftAssignment;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 import java.time.Instant;
 import java.time.LocalDate;
-import java.util.List;
 import java.util.UUID;
 
 /**
- * مخزن دسترسی به سوابق تردد و کارکرد روزانه کارکنان ({@link AttendanceRecord}).
+ * مخزن دسترسی به سوابق تردد و کارکرد روزانه کارکنان.
  *
- * <p>قواعد مشترک همه متدهای جست‌وجو در این مخزن:
- * <ul>
- *   <li>{@code Between} هر دو سر بازه را شامل می‌شود (بازه بسته).</li>
- *   <li>{@code Before}، {@code After} و {@code GreaterThan} مقایسه اکید هستند
- *       و خود مقدار مرز در نتیجه نمی‌آید.</li>
- *   <li>متدهایی که {@link List} برمی‌گردانند، در صورت نبودن نتیجه لیست خالی
- *       برمی‌گردانند، نه {@code null}.</li>
- *   <li>پارامترها باید غیر {@code null} باشند.</li>
- * </ul>
+ * <p>امکان جست‌وجو و بازیابی سوابق حضور و غیاب را بر اساس تاریخ،
+ * زمان ورود و خروج، شناسه کارمند، وضعیت حضور و غیاب، تخصیص شیفت،
+ * تأخیر و اضافه‌کاری فراهم می‌کند.</p>
  *
  * @author siyavash-afeilyzadeh
  * @see AttendanceRecord
- * @see ShiftAssignment
  * @since 1.0.0
  */
 @Repository
@@ -34,191 +27,270 @@ public interface AttendanceRecordRepository extends JpaRepository<AttendanceReco
 
     // region جست‌وجو بر اساس تاریخ
 
-    List<AttendanceRecord> findAllByWorkDate(LocalDate date);
+    Page<AttendanceRecord> findAllByWorkDate(LocalDate date, Pageable pageable);
 
-    List<AttendanceRecord> findAllByWorkDateBetween(
+    Page<AttendanceRecord> findAllByWorkDateBetween(
             LocalDate startDate,
-            LocalDate endDate);
+            LocalDate endDate,
+            Pageable pageable
+    );
 
     // endregion
 
     // region جست‌وجو بر اساس زمان ورود و خروج
 
-    List<AttendanceRecord> findAllByWorkDateAndCheckInBefore(
+    Page<AttendanceRecord> findAllByWorkDateAndCheckInBefore(
             LocalDate date,
-            Instant time);
+            Instant time,
+            Pageable pageable
+    );
 
-    List<AttendanceRecord> findAllByWorkDateAndCheckInAfter(
+    Page<AttendanceRecord> findAllByWorkDateAndCheckInAfter(
             LocalDate date,
-            Instant time);
+            Instant time,
+            Pageable pageable
+    );
 
-    List<AttendanceRecord> findAllByWorkDateBetweenAndCheckInBefore(
+    Page<AttendanceRecord> findAllByWorkDateBetweenAndCheckInBefore(
             LocalDate startDate,
             LocalDate endDate,
-            Instant time);
+            Instant time,
+            Pageable pageable
+    );
 
-    List<AttendanceRecord> findAllByWorkDateBetweenAndCheckInAfter(
+    Page<AttendanceRecord> findAllByWorkDateBetweenAndCheckInAfter(
             LocalDate startDate,
             LocalDate endDate,
-            Instant time);
+            Instant time,
+            Pageable pageable
+    );
 
-    List<AttendanceRecord> findAllByWorkDateAndCheckOutBefore(
+    Page<AttendanceRecord> findAllByWorkDateAndCheckOutBefore(
             LocalDate date,
-            Instant time);
+            Instant time,
+            Pageable pageable
+    );
 
-    List<AttendanceRecord> findAllByWorkDateAndCheckOutAfter(
+    Page<AttendanceRecord> findAllByWorkDateAndCheckOutAfter(
             LocalDate date,
-            Instant time);
+            Instant time,
+            Pageable pageable
+    );
 
-    List<AttendanceRecord> findAllByWorkDateBetweenAndCheckOutBefore(
+    Page<AttendanceRecord> findAllByWorkDateBetweenAndCheckOutBefore(
             LocalDate startDate,
             LocalDate endDate,
-            Instant time);
+            Instant time,
+            Pageable pageable
+    );
 
-    List<AttendanceRecord> findAllByWorkDateBetweenAndCheckOutAfter(
+    Page<AttendanceRecord> findAllByWorkDateBetweenAndCheckOutAfter(
             LocalDate startDate,
             LocalDate endDate,
-            Instant time);
+            Instant time,
+            Pageable pageable
+    );
 
     // endregion
 
     // region جست‌وجو بر اساس کارمند
 
-    List<AttendanceRecord> findAllByEmployeeIdAndWorkDate(
+    Page<AttendanceRecord> findAllByEmployeeIdAndWorkDate(
             UUID employeeId,
-            LocalDate date);
+            LocalDate date,
+            Pageable pageable
+    );
 
-    List<AttendanceRecord> findAllByEmployeeIdAndWorkDateBetween(
+    Page<AttendanceRecord> findAllByEmployeeIdAndWorkDateBetween(
             UUID employeeId,
             LocalDate startDate,
-            LocalDate endDate);
+            LocalDate endDate,
+            Pageable pageable
+    );
 
-    List<AttendanceRecord> findAllByEmployeeIdOrderByWorkDateDesc(UUID employeeId);
+    Page<AttendanceRecord> findAllByEmployeeIdOrderByWorkDateDesc(
+            UUID employeeId,
+            Pageable pageable
+    );
 
     boolean existsByEmployeeIdAndWorkDate(
             UUID employeeId,
-            LocalDate date);
+            LocalDate date
+    );
 
     // endregion
 
     // region جست‌وجوی زمان ورود و خروج یک کارمند
 
-    List<AttendanceRecord> findAllByEmployeeIdAndWorkDateAndCheckInBefore(
+    Page<AttendanceRecord> findAllByEmployeeIdAndWorkDateAndCheckInBefore(
             UUID employeeId,
             LocalDate date,
-            Instant time);
+            Instant time,
+            Pageable pageable
+    );
 
-    List<AttendanceRecord> findAllByEmployeeIdAndWorkDateAndCheckInAfter(
+    Page<AttendanceRecord> findAllByEmployeeIdAndWorkDateAndCheckInAfter(
             UUID employeeId,
             LocalDate date,
-            Instant time);
+            Instant time,
+            Pageable pageable
+    );
 
-    List<AttendanceRecord> findAllByEmployeeIdAndWorkDateBetweenAndCheckInBefore(
+    Page<AttendanceRecord> findAllByEmployeeIdAndWorkDateBetweenAndCheckInBefore(
             UUID employeeId,
             LocalDate startDate,
             LocalDate endDate,
-            Instant time);
+            Instant time,
+            Pageable pageable
+    );
 
-    List<AttendanceRecord> findAllByEmployeeIdAndWorkDateBetweenAndCheckInAfter(
+    Page<AttendanceRecord> findAllByEmployeeIdAndWorkDateBetweenAndCheckInAfter(
             UUID employeeId,
             LocalDate startDate,
             LocalDate endDate,
-            Instant time);
+            Instant time,
+            Pageable pageable
+    );
 
-    List<AttendanceRecord> findAllByEmployeeIdAndWorkDateAndCheckOutBefore(
+    Page<AttendanceRecord> findAllByEmployeeIdAndWorkDateAndCheckOutBefore(
             UUID employeeId,
             LocalDate date,
-            Instant time);
+            Instant time,
+            Pageable pageable
+    );
 
-    List<AttendanceRecord> findAllByEmployeeIdAndWorkDateAndCheckOutAfter(
+    Page<AttendanceRecord> findAllByEmployeeIdAndWorkDateAndCheckOutAfter(
             UUID employeeId,
             LocalDate date,
-            Instant time);
+            Instant time,
+            Pageable pageable
+    );
 
-    List<AttendanceRecord> findAllByEmployeeIdAndWorkDateBetweenAndCheckOutBefore(
+    Page<AttendanceRecord> findAllByEmployeeIdAndWorkDateBetweenAndCheckOutBefore(
             UUID employeeId,
             LocalDate startDate,
             LocalDate endDate,
-            Instant time);
+            Instant time,
+            Pageable pageable
+    );
 
-    List<AttendanceRecord> findAllByEmployeeIdAndWorkDateBetweenAndCheckOutAfter(
+    Page<AttendanceRecord> findAllByEmployeeIdAndWorkDateBetweenAndCheckOutAfter(
             UUID employeeId,
             LocalDate startDate,
             LocalDate endDate,
-            Instant time);
+            Instant time,
+            Pageable pageable
+    );
 
     // endregion
 
     // region جست‌وجو بر اساس وضعیت حضور و غیاب
 
-    List<AttendanceRecord> findAllByStatus(AttendanceStatus status);
-
-    List<AttendanceRecord> findAllByEmployeeIdAndStatus(
-            UUID employeeId,
-            AttendanceStatus status);
-
-    List<AttendanceRecord> findAllByStatusAndWorkDate(
+    Page<AttendanceRecord> findAllByStatus(
             AttendanceStatus status,
-            LocalDate date);
+            Pageable pageable
+    );
 
-    List<AttendanceRecord> findAllByStatusAndWorkDateBetween(
+    Page<AttendanceRecord> findAllByEmployeeIdAndStatus(
+            UUID employeeId,
+            AttendanceStatus status,
+            Pageable pageable
+    );
+
+    Page<AttendanceRecord> findAllByStatusAndWorkDate(
+            AttendanceStatus status,
+            LocalDate date,
+            Pageable pageable
+    );
+
+    Page<AttendanceRecord> findAllByStatusAndWorkDateBetween(
             AttendanceStatus status,
             LocalDate startDate,
-            LocalDate endDate);
+            LocalDate endDate,
+            Pageable pageable
+    );
 
     // endregion
 
     // region جست‌وجو بر اساس تخصیص شیفت
 
-    List<AttendanceRecord> findAllByShiftAssignmentIsNull();
+    Page<AttendanceRecord> findAllByShiftAssignmentIsNull(Pageable pageable);
 
-    List<AttendanceRecord> findAllByShiftAssignmentId(UUID shiftAssignmentId);
+    Page<AttendanceRecord> findAllByShiftAssignmentId(
+            UUID shiftAssignmentId,
+            Pageable pageable
+    );
 
-    List<AttendanceRecord> findAllByEmployeeIdAndShiftAssignmentId(
+    Page<AttendanceRecord> findAllByEmployeeIdAndShiftAssignmentId(
             UUID employeeId,
-            UUID shiftAssignmentId);
+            UUID shiftAssignmentId,
+            Pageable pageable
+    );
 
-    List<AttendanceRecord> findAllByEmployeeIdAndShiftAssignmentIsNull(UUID employeeId);
+    Page<AttendanceRecord> findAllByEmployeeIdAndShiftAssignmentIsNull(
+            UUID employeeId,
+            Pageable pageable
+    );
 
     // endregion
 
     // region جست‌وجو بر اساس تأخیر و اضافه‌کاری
 
-    List<AttendanceRecord> findAllByLateMinutesGreaterThan(Integer minutes);
+    Page<AttendanceRecord> findAllByLateMinutesGreaterThan(
+            Integer minutes,
+            Pageable pageable
+    );
 
-    List<AttendanceRecord> findAllByWorkDateBetweenAndLateMinutesGreaterThan(
+    Page<AttendanceRecord> findAllByWorkDateBetweenAndLateMinutesGreaterThan(
             LocalDate startDate,
             LocalDate endDate,
-            Integer minutes);
+            Integer minutes,
+            Pageable pageable
+    );
 
-    List<AttendanceRecord> findAllByEmployeeIdAndLateMinutesGreaterThan(
+    Page<AttendanceRecord> findAllByEmployeeIdAndLateMinutesGreaterThan(
             UUID employeeId,
-            Integer minutes);
+            Integer minutes,
+            Pageable pageable
+    );
 
-    List<AttendanceRecord> findAllByOvertimeMinutesGreaterThan(Integer minutes);
+    Page<AttendanceRecord> findAllByOvertimeMinutesGreaterThan(
+            Integer minutes,
+            Pageable pageable
+    );
 
-    List<AttendanceRecord> findAllByWorkDateBetweenAndOvertimeMinutesGreaterThan(
+    Page<AttendanceRecord> findAllByWorkDateBetweenAndOvertimeMinutesGreaterThan(
             LocalDate startDate,
             LocalDate endDate,
-            Integer minutes);
+            Integer minutes,
+            Pageable pageable
+    );
 
-    List<AttendanceRecord> findAllByEmployeeIdAndOvertimeMinutesGreaterThan(
+    Page<AttendanceRecord> findAllByEmployeeIdAndOvertimeMinutesGreaterThan(
             UUID employeeId,
-            Integer minutes);
+            Integer minutes,
+            Pageable pageable
+    );
+
+    // endregion
 
     // region شناسایی سوابق تردد ناقص
 
-    List<AttendanceRecord> findAllByCheckInIsNull();
+    Page<AttendanceRecord> findAllByCheckInIsNull(Pageable pageable);
 
-    List<AttendanceRecord> findAllByWorkDateBetweenAndCheckInIsNull(
+    Page<AttendanceRecord> findAllByWorkDateBetweenAndCheckInIsNull(
             LocalDate startDate,
-            LocalDate endDate);
+            LocalDate endDate,
+            Pageable pageable
+    );
 
-    List<AttendanceRecord> findAllByCheckOutIsNull();
+    Page<AttendanceRecord> findAllByCheckOutIsNull(Pageable pageable);
 
-    List<AttendanceRecord> findAllByWorkDateBetweenAndCheckOutIsNull(
+    Page<AttendanceRecord> findAllByWorkDateBetweenAndCheckOutIsNull(
             LocalDate startDate,
-            LocalDate endDate);
+            LocalDate endDate,
+            Pageable pageable
+    );
 
     // endregion
 

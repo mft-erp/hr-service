@@ -1,11 +1,13 @@
+
 package com.mftplus.hr.attendances.repository;
 
 import com.mftplus.hr.attendances.model.Holiday;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
-import java.util.List;
 import java.util.UUID;
 
 /**
@@ -14,7 +16,7 @@ import java.util.UUID;
  * <p>قواعد مشترک همه متدهای جست‌وجو در این مخزن:
  * <ul>
  *   <li>{@code Between} هر دو سر بازه را شامل می‌شود (بازه بسته).</li>
- *   <li>متدهایی که {@link List} برمی‌گردانند، در صورت نبودن نتیجه لیست خالی
+ *   <li>متدهای صفحه‌بندی‌شده در صورت نبودن نتیجه، صفحه‌ای با محتوای خالی
  *       برمی‌گردانند، نه {@code null}.</li>
  *   <li>پارامترها باید غیر {@code null} باشند.</li>
  * </ul>
@@ -31,19 +33,27 @@ public interface HolidayRepository extends JpaRepository<Holiday, UUID> {
 
     boolean existsByDateBetween(
             LocalDate startDate,
-            LocalDate endDate);
+            LocalDate endDate
+    );
 
-    List<Holiday> findAllByDate(LocalDate date);
+    Page<Holiday> findAllByDate(
+            LocalDate date,
+            Pageable pageable
+    );
 
-    List<Holiday> findAllByDateBetween(
+    Page<Holiday> findAllByDateBetween(
             LocalDate startDate,
-            LocalDate endDate);
+            LocalDate endDate,
+            Pageable pageable
+    );
 
-    List<Holiday> findAllByOrderByDateAsc();
+    Page<Holiday> findAllByOrderByDateAsc(Pageable pageable);
 
-    List<Holiday> findAllByDateBetweenOrderByDateAsc(
+    Page<Holiday> findAllByDateBetweenOrderByDateAsc(
             LocalDate startDate,
-            LocalDate endDate);
+            LocalDate endDate,
+            Pageable pageable
+    );
 
     // endregion
 
@@ -51,13 +61,25 @@ public interface HolidayRepository extends JpaRepository<Holiday, UUID> {
 
     boolean existsByTitleIgnoreCase(String title);
 
-    List<Holiday> findAllByTitle(String title);
+    Page<Holiday> findAllByTitle(
+            String title,
+            Pageable pageable
+    );
 
-    List<Holiday> findAllByTitleIgnoreCase(String title);
+    Page<Holiday> findAllByTitleIgnoreCase(
+            String title,
+            Pageable pageable
+    );
 
-    List<Holiday> findAllByTitleContaining(String title);
+    Page<Holiday> findAllByTitleContaining(
+            String title,
+            Pageable pageable
+    );
 
-    List<Holiday> findAllByTitleContainingIgnoreCase(String title);
+    Page<Holiday> findAllByTitleContainingIgnoreCase(
+            String title,
+            Pageable pageable
+    );
 
     // endregion
 }

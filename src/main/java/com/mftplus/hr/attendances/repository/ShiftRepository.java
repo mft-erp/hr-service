@@ -1,24 +1,22 @@
 package com.mftplus.hr.attendances.repository;
 
 import com.mftplus.hr.attendances.model.Shift;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 /**
- * مخزن دسترسی و مدیریت اطلاعات شیفت‌های کاری تعریف‌شده در سیستم. ({@link Shift}).
+ * مخزن دسترسی و مدیریت اطلاعات شیفت‌های کاری تعریف‌شده در سیستم.
  *
- * <p>قواعد مشترک همه متدهای جست‌وجو در این مخزن:
- * <ul>
- *   <li>متدهایی که {@link List} برمی‌گردانند، در صورت نبودن نتیجه لیست خالی
- *       برمی‌گردانند، نه {@code null}.</li>
- *   <li>پارامترها باید غیر {@code null} باشند.</li>
- * </ul>
+ * <p>امکان جست‌وجو و بازیابی شیفت‌ها را بر اساس عنوان،
+ * وضعیت فعال بودن و داشتن تخصیص فراهم می‌کند.</p>
  *
  * @author siyavash-afeilyzadeh
+ * @see Shift
  * @since 1.0.0
  */
 @Repository
@@ -34,9 +32,9 @@ public interface ShiftRepository extends JpaRepository<Shift, UUID> {
 
     // region جست‌وجو بر اساس وضعیت
 
-    List<Shift> findAllByActiveTrue();
+    Page<Shift> findAllByActiveTrue(Pageable pageable);
 
-    List<Shift> findAllByActiveFalse();
+    Page<Shift> findAllByActiveFalse(Pageable pageable);
 
     boolean existsByNameAndActiveTrue(String name);
 
@@ -44,9 +42,10 @@ public interface ShiftRepository extends JpaRepository<Shift, UUID> {
 
     // region جست‌وجو بر اساس تخصیص
 
-    List<Shift> findAllByAssignmentsIsNotEmpty();
+    Page<Shift> findAllByAssignmentsIsNotEmpty(Pageable pageable);
 
-    List<Shift> findAllByAssignmentsIsEmpty();
+    Page<Shift> findAllByAssignmentsIsEmpty(Pageable pageable);
 
     // endregion
+
 }
