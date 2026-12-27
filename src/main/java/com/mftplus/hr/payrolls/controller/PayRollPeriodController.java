@@ -1,6 +1,6 @@
 package com.mftplus.hr.payrolls.controller;
 
-import com.mftplus.hr.payrolls.dto.PayrollPeriodResponse;
+import com.mftplus.hr.payrolls.dto.response.PayrollPeriodResponse;
 import com.mftplus.hr.payrolls.model.PayrollPeriod;
 import com.mftplus.hr.payrolls.service.PayrollPeriodService;
 import jakarta.validation.Valid;

@@ -1,6 +1,6 @@
 package com.mftplus.hr.payrolls.repository;
 
-import com.mftplus.hr.payrolls.dto.PayrollPeriodResponse;
+import com.mftplus.hr.payrolls.dto.response.PayrollPeriodResponse;
 import com.mftplus.hr.payrolls.enums.PayrollStatus;
 import com.mftplus.hr.payrolls.model.PayrollPeriod;
 import org.springframework.data.jpa.repository.JpaRepository;
