@@ -1,11 +1,16 @@
 package com.mftplus.hr.payrolls.service;
 
+import com.mftplus.hr.core.dto.PageResponse;
+import com.mftplus.hr.payrolls.dto.request.PayslipRequest;
+import com.mftplus.hr.payrolls.dto.response.PayslipResponse;
 import com.mftplus.hr.payrolls.enums.PayslipStatus;
 import com.mftplus.hr.payrolls.exception.PayrollNotFoundException;
 import com.mftplus.hr.payrolls.exception.PayrollResourceNotFoundException;
+import com.mftplus.hr.payrolls.mapper.PayslipMapper;
 import com.mftplus.hr.payrolls.model.PayrollPeriod;
 import com.mftplus.hr.payrolls.model.Payslip;
 import com.mftplus.hr.payrolls.repository.PayslipRepository;
+import lombok.SneakyThrows;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,10 +38,13 @@ public class PaySlipService {
     // نرخ بیمه سهم هر کارمند (7 درصد)
     private final static BigDecimal INSURANCE_RATE = new BigDecimal("0.07");
 
+    private final PayslipMapper mapper;
 
-    public PaySlipService(PayslipRepository payslipRepository, PayrollPeriodService payrollPeriodService) {
+
+    public PaySlipService(PayslipRepository payslipRepository, PayrollPeriodService payrollPeriodService, PayslipMapper mapper) {
         this.payslipRepository = payslipRepository;
         this.payrollPeriodService = payrollPeriodService;
+        this.mapper = mapper;
     }
 
     public void save(Payslip payslip) {
@@ -47,7 +55,42 @@ public class PaySlipService {
         payslipRepository.save(payslip);
     }
 
-    public void delete(Payslip payslip) {
+    /**
+     * ویرایش و محاسبه مجدد فیش حقوقی موجود (فیش پرداخت‌شده قابل ویرایش نیست).
+     */
+    @SneakyThrows
+    public PayslipResponse update(UUID id, PayslipRequest request) {
+        Payslip existing = findById(id);
+        if (existing.getStatus() == PayslipStatus.PAID) {
+            throw new IllegalStateException("فیش حقوقی پرداخت‌شده قابل ویرایش نمی‌باشد");
+        }
+
+        PayrollPeriod period = payrollPeriodService.findById(request.payrollPeriodId());
+        if (payslipRepository.existsByPayrollPeriodIdAndEmployeeIdAndIdNot(
+                request.payrollPeriodId(),
+                request.employeeId(),
+                id
+        )) {
+            throw new IllegalArgumentException(
+                    "فیش حقوقی دیگری برای این کارمند در دوره انتخاب‌شده وجود دارد"
+            );
+        }
+
+        existing.setPayrollPeriod(period);
+        existing.setEmployeeId(request.employeeId());
+        existing.setEmployeeContractId(request.employeeContractId());
+        existing.setBaseSalary(request.baseSalary());
+        existing.setWorkedHours(request.workedHours());
+        existing.setOverTimeHours(request.overTimeHours());
+        existing.setUnderTimeHours(request.underTimeHours());
+        existing.setStatus(PayslipStatus.CALCULATED);
+
+        applySalaryCalculations(existing);
+        return mapper.toDto(payslipRepository.saveAndFlush(existing));
+    }
+
+
+    public void delete(UUID payslip) {
         payslipRepository.delete(payslip);
     }
 
@@ -55,6 +98,12 @@ public class PaySlipService {
     public List<Payslip> findAll() {
         return payslipRepository.findAll();
     }
+
+    @Transactional(readOnly = true)
+    public PageResponse<PayslipResponse> findAll(int page, int size) {
+        return payslipRepository.findAll(page, size);
+    }
+
 
     //جست و جوی فیش یک دوره حقیقی
     @Transactional(readOnly = true)
@@ -130,20 +179,20 @@ public class PaySlipService {
         //todo:
         // محاسبه نرخ دستمزد هر ساعتکار عادی براساس176 ساعت موظفی
         BigDecimal hourlyRate = payslip.getBaseSalary()
-                .divide(STANDARD_MONTHLY_HOURS_WORK , 2 , RoundingMode.HALF_UP);
+                .divide(STANDARD_MONTHLY_HOURS_WORK, 2, RoundingMode.HALF_UP);
 
 
         //محاسبه مبلغ اضافه کاری
         BigDecimal overtimePay = hourlyRate
                 .multiply(OVERTIME_FACTOR)
                 .multiply(payslip.getOverTimeHours())
-                .setScale(2,RoundingMode.HALF_UP);
+                .setScale(2, RoundingMode.HALF_UP);
 
 
         // جمع کل مزایا و پرداختی ها (حقوق پایه + اضافه کاری)
         BigDecimal SumOfTheEarnings = payslip.getBaseSalary()
                 .add(overtimePay)
-                .setScale(2 , RoundingMode.HALF_UP);
+                .setScale(2, RoundingMode.HALF_UP);
 
 
         //محاسبه جریمه کسر کار
@@ -179,7 +228,7 @@ public class PaySlipService {
     @Transactional
     public void approvePayslip(UUID id) throws PayrollResourceNotFoundException {
         Payslip payslip = findById(id);
-        if (payslip.getStatus() != PayslipStatus.CALCULATED && payslip.getStatus() != PayslipStatus.PENDING_APPROVAL){
+        if (payslip.getStatus() != PayslipStatus.CALCULATED && payslip.getStatus() != PayslipStatus.PENDING_APPROVAL) {
             throw new IllegalStateException("تنها فیش های محاسبه شده یا در انتظار تایید قابل تایید هستند");
         }
         payslip.setStatus(PayslipStatus.APPROVED);
@@ -187,6 +236,27 @@ public class PaySlipService {
     }
 
 
+    /**
+     * صدور و محاسبه خودکار فیش حقوقی براساس کارکرد و حقوق پایه.
+     */
+    @SneakyThrows
+    public PayslipResponse create(PayslipRequest request) {
+        PayrollPeriod period = payrollPeriodService.findById(request.payrollPeriodId());
+
+        if (payslipRepository.existsByPayrollPeriodIdAndEmployeeId(
+                request.payrollPeriodId(),
+                request.employeeId()
+        )) {
+            throw new IllegalArgumentException(
+                    "فیش حقوقی برای این کارمند در دوره انتخاب‌شده قبلاً ثبت شده است"
+            );
+        }
+        Payslip payslip = mapper.toEntity(request);
+        payslip.setPayrollPeriod(period);
+        applySalaryCalculations(payslip);
+        payslip.setStatus(PayslipStatus.CALCULATED);
+        return mapper.toDto(payslipRepository.saveAndFlush(payslip));
+    }
 
 
 }

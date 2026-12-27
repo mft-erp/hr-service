@@ -1,7 +1,10 @@
 package com.mftplus.hr.payrolls.repository;
 
+import com.mftplus.hr.core.dto.PageResponse;
+import com.mftplus.hr.payrolls.dto.response.PayslipResponse;
 import com.mftplus.hr.payrolls.enums.PayslipStatus;
 import com.mftplus.hr.payrolls.model.Payslip;
+import jakarta.validation.constraints.NotNull;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.time.LocalDate;
@@ -62,6 +65,12 @@ public interface PayslipRepository extends JpaRepository<Payslip, UUID> {
 
     // جست‌وجوی فیش حقوقی بر اساس شناسه
     Optional<Payslip> findById(UUID id);
+
+    PageResponse<PayslipResponse> findAll(int page, int size);
+
+    boolean existsByPayrollPeriodIdAndEmployeeId(@NotNull(message = "") UUID uuid, @NotNull(message = "") UUID uuid1);
+
+    boolean existsByPayrollPeriodIdAndEmployeeIdAndIdNot(@NotNull(message = "") UUID uuid, @NotNull(message = "") UUID uuid1, UUID id);
 
 //    List<Payslip> id(UUID id);
 //
