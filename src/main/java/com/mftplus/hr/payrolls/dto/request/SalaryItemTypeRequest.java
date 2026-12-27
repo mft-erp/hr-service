@@ -12,7 +12,7 @@ import jakarta.validation.constraints.Size;
  * @since 1.0.0
  */
 
-public record SalaryItemRequest(
+public record SalaryItemTypeRequest(
 
         //todo: writing the message of NotBlank and NotNull And the example of Schema
 
