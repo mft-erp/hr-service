@@ -30,7 +30,7 @@ public interface EmploymentContractMapper
     @Mapping(target = "lastModifiedAt", ignore = true)
     @Mapping(target = "lastModifiedBy", ignore = true)
     @Mapping(target = "deletedAt", ignore = true)
-    @Mapping(target = "isDeleted", ignore = true)
+    @Mapping(target = "deleted", ignore = true)
     @Mapping(target = "version", ignore = true)
     @Mapping(target = "employee", ignore = true)
     @Mapping(target = "attachments", ignore = true)
@@ -43,7 +43,6 @@ public interface EmploymentContractMapper
                     "attachments"
             }
     )
-    @Mapping(target = "isDeleted", source = "deleted")
     @Mapping(target = "employeeId", source = "employee.id")
     EmploymentContractResponse toDto(EmploymentContract entity);
 }

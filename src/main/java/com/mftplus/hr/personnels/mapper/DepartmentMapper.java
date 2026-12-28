@@ -31,7 +31,7 @@ public interface DepartmentMapper
     @Mapping(target = "lastModifiedAt", ignore = true)
     @Mapping(target = "lastModifiedBy", ignore = true)
     @Mapping(target = "deletedAt", ignore = true)
-    @Mapping(target = "isDeleted", ignore = true)
+    @Mapping(target = "deleted", ignore = true)
     @Mapping(target = "version", ignore = true)
     @Mapping(target = "parent", ignore = true)
     @Mapping(target = "manager", ignore = true)
@@ -47,7 +47,6 @@ public interface DepartmentMapper
                     "employees"
             }
     )
-    @Mapping(target = "isDeleted", source = "deleted")
     @Mapping(target = "parentId", source = "parent.id")
     @Mapping(target = "managerId", source = "manager.id")
     DepartmentResponse toDto(Department entity);

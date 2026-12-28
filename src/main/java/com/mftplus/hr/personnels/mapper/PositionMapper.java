@@ -25,7 +25,7 @@ public interface PositionMapper
     @Mapping(target = "lastModifiedAt", ignore = true)
     @Mapping(target = "lastModifiedBy", ignore = true)
     @Mapping(target = "deletedAt", ignore = true)
-    @Mapping(target = "isDeleted", ignore = true)
+    @Mapping(target = "deleted", ignore = true)
     @Mapping(target = "version", ignore = true)
     @Mapping(target = "employees", ignore = true)
     Position toEntity(PositionRequest request);
@@ -37,6 +37,5 @@ public interface PositionMapper
                     "employees"
             }
     )
-    @Mapping(target = "isDeleted", source = "deleted")
     PositionResponse toDto(Position entity);
 }

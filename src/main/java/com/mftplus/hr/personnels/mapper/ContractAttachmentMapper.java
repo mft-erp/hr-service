@@ -30,7 +30,7 @@ public interface ContractAttachmentMapper
     @Mapping(target = "lastModifiedAt", ignore = true)
     @Mapping(target = "lastModifiedBy", ignore = true)
     @Mapping(target = "deletedAt", ignore = true)
-    @Mapping(target = "isDeleted", ignore = true)
+    @Mapping(target = "deleted", ignore = true)
     @Mapping(target = "version", ignore = true)
     @Mapping(target = "employmentContract", ignore = true)
     ContractAttachment toEntity(ContractAttachmentRequest request);
@@ -41,7 +41,6 @@ public interface ContractAttachmentMapper
                     "deletedAt"
             }
     )
-    @Mapping(target = "isDeleted", source = "deleted")
     @Mapping(target = "employmentContractId", source = "employmentContract.id")
     ContractAttachmentResponse toDto(ContractAttachment entity);
 }

@@ -15,7 +15,7 @@ import java.util.UUID;
 @Schema(description = "پاسخ اطلاعات قرارداد استخدامی")
 public record EmploymentContractResponse(
         UUID id,
-        boolean isDeleted,
+        boolean deleted,
         String contractNumber,
         LocalDate startDate,
         LocalDate endDate,

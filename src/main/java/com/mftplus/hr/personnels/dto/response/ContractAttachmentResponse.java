@@ -11,7 +11,7 @@ import java.util.UUID;
 @Schema(description = "پاسخ اطلاعات پیوست قرارداد")
 public record ContractAttachmentResponse(
         UUID id,
-        boolean isDeleted,
+        boolean deleted,
         String fileName,
         String storageKey,
         UUID employmentContractId,
