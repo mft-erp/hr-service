@@ -32,7 +32,7 @@ public interface EmployeeMapper
     @Mapping(target = "lastModifiedAt", ignore = true)
     @Mapping(target = "lastModifiedBy", ignore = true)
     @Mapping(target = "deletedAt", ignore = true)
-    @Mapping(target = "isDeleted", ignore = true)
+    @Mapping(target = "deleted", ignore = true)
     @Mapping(target = "version", ignore = true)
     @Mapping(target = "person", ignore = true)
     @Mapping(target = "department", ignore = true)
@@ -52,7 +52,6 @@ public interface EmployeeMapper
                     "contracts"
             }
     )
-    @Mapping(target = "isDeleted", source = "deleted")
     @Mapping(target = "personId", source = "person.id")
     @Mapping(target = "departmentId", source = "department.id")
     @Mapping(target = "positionId", source = "position.id")

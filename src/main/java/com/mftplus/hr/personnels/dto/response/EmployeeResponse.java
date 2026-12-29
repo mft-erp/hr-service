@@ -13,7 +13,7 @@ import java.util.UUID;
 @Schema(description = "پاسخ اطلاعات کارمند")
 public record EmployeeResponse(
         UUID id,
-        boolean isDeleted,
+        boolean deleted,
         String personnelCode,
         LocalDate hireDate,
         EmployeeStatus status,

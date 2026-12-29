@@ -25,7 +25,7 @@ public interface PersonMapper
     @Mapping(target = "lastModifiedAt", ignore = true)
     @Mapping(target = "lastModifiedBy", ignore = true)
     @Mapping(target = "deletedAt", ignore = true)
-    @Mapping(target = "isDeleted", ignore = true)
+    @Mapping(target = "deleted", ignore = true)
     @Mapping(target = "version", ignore = true)
     @Mapping(target = "employee", ignore = true)
     Person toEntity(PersonRequest request);
@@ -34,6 +34,5 @@ public interface PersonMapper
     @BeanMapping(
             ignoreUnmappedSourceProperties = {"deletedAt", "employee"}
     )
-    @Mapping(target = "isDeleted", source = "deleted")
     PersonResponse toDto(Person entity);
 }

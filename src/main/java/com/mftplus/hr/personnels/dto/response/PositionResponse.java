@@ -11,7 +11,7 @@ import java.util.UUID;
 @Schema(description = "پاسخ اطلاعات سمت شغلی")
 public record PositionResponse(
         UUID id,
-        boolean isDeleted,
+        boolean deleted,
         String title,
         String description,
         boolean active,
