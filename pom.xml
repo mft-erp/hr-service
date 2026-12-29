@@ -31,6 +31,8 @@
         <mapstruct.version>1.6.3</mapstruct.version>
         <!-- CVE fix: keep until Spring Boot manages 3.1.10+ -->
         <jackson-bom.version>3.1.10</jackson-bom.version>
+        <!-- CVE-2026-159126: fixed in 3.22.0; remove once Spring Boot manages 3.22.0+ -->
+        <commons-lang3.version>3.22.0</commons-lang3.version>
     </properties>
     <dependencies>
         <dependency>
